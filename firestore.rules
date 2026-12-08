@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Zugriff nur, wer den langen, zufälligen Raumcode kennt.
+    // Nur die drei Sammlungen der App, keine Auflistung aller Räume.
+    match /rooms/{room}/{col}/{doc} {
+      allow read, write: if room.size() >= 20 && col in ['items', 'favs', 'meta'];
+    }
+  }
+}

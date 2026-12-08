@@ -1,5 +1,5 @@
 // Hält die App ohne Empfang startfähig. Bei jeder neuen Version die Nummer erhöhen.
-const CACHE = 'einkaufsliste-v8';
+const CACHE = 'einkaufsliste-v10';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const LOCAL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 const REMOTE = [SDK + 'firebase-app-compat.js', SDK + 'firebase-firestore-compat.js'];

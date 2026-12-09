@@ -137,7 +137,7 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 
 <section id="vFav" hidden>
 <h2>Immer wieder</h2>
-<p class="hint">Deine persönlichen Favoriten – nur du siehst sie. Antippen setzt den Artikel auf die Liste, merken mit ☆ in der Liste.</p>
+<p class="hint">Eure gemeinsamen Favoriten. Antippen setzt den Artikel auf die Liste, merken mit ☆ in der Liste.</p>
 <div id="favs"></div>
 <h2 style="margin-top:24px">Häufig gekauft</h2>
 <div class="chips" id="recMode" role="group" aria-label="Ansicht"></div>
@@ -157,11 +157,12 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.16',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.17',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.17','09.12.2026',['„Immer wieder“ ist wieder eure gemeinsame Liste (beide sehen dieselben ★)']],
   ['0.16','09.12.2026',['Bei gesperrter Kamera oder gesperrtem Mikrofon steht jetzt, wie man es in der installierten App freigibt']],
-  ['0.15','09.12.2026',['„Immer wieder“ ist jetzt persönlich: jede/r sieht nur die eigenen ★-Favoriten','Die vorgegebenen Standardartikel (Milch, Eier, Butter …) sind entfernt']],
+  ['0.15','09.12.2026',['Die vorgegebenen Standardartikel (Milch, Eier, Butter …) sind aus „Immer wieder“ entfernt – dort steht nur noch, was ihr selbst mit ★ merkt']],
   ['0.14','09.12.2026',['„Häufig gekauft“ lässt sich zurücksetzen (Immer wieder → ganz unten, mit Rückgängig)']],
   ['0.13','09.12.2026',['Gruppe tritt in den Hintergrund: Knopf heißt nur noch „Menge“, die Gruppe ist eingeklappt („Gruppe festlegen“ bzw. „Gruppe: … · ändern“)']],
   ['0.12','09.12.2026',['Eingabe aufgeräumt: beschriftete Knöpfe „Sprechen“, „Foto“ und „Menge/Gruppe“ unter dem Eingabefeld',
@@ -377,9 +378,9 @@ function toggleDone(i){
   if(!i.done)record(i);else if(i.doneAt&&now-i.doneAt<10*60000)unrecord(i);
 }
 function ago(t){var d=Math.floor((Date.now()-t)/DAY);return d<1?'heute':d<2?'gestern':'vor '+d+' Tagen'}
-/* Persönliche Favoriten: jede Person sieht nur ihre eigenen (owner). Alte Einträge ohne owner gelten für beide, bis sie entfernt werden. */
+/* Gemeinsame Favoriten: nur selbst gesternte Artikel. owner zeigt nur, wer gesternt hat. */
 var SEED=['Milch','Eier','Butter','Brot','Bananen','Äpfel','Tomaten','Joghurt','Kaffee','Klopapier'];
-function mine(f){return f&&(f.owner===me||!f.owner)}
+function mine(f){return !!f}
 function myFavIds(){return Object.keys(data.favs).filter(function(id){return mine(data.favs[id])})}
 function myFavs(){return myFavIds().map(function(id){return data.favs[id]})}
 function favByName(n){return myFavIds().filter(function(i){return same(data.favs[i].name,n)})[0]}

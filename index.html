@@ -41,6 +41,9 @@ input,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(
 .tabs .chip{min-height:38px}
 .tabs .chip .cnt{font-size:.78rem;opacity:.75;margin-left:6px}
 .tabs .chip.add{border-style:dashed;background:transparent}
+.mgmt{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin-top:18px}
+.lnk{border:0;background:none;color:var(--muted);font:inherit;font-size:.84rem;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 4px;cursor:pointer}
+.lnk.warn{color:var(--bad);font-weight:600}
 .tools{display:flex;gap:8px;margin-top:8px}
 .tool{flex:1 1 0;min-width:0;min-height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #micBtn[aria-pressed="true"]{color:#fff}
@@ -165,9 +168,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.22',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.23',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.23','09.12.2026',['„Liste leeren“, „Umbenennen“ und „Liste löschen“ sind jetzt dezente Textlinks unten in der Liste']],
   ['0.22','09.12.2026',['Nach „Ganze Liste leeren“ oder „Liste löschen“ bleibt 24 Stunden ein „↩ Wiederherstellen“ sichtbar','Unten in der Liste: „Liste umbenennen“ und „Liste löschen“']],
   ['0.21','09.12.2026',['Mengen mit Klammerzusatz werden richtig erkannt, z. B. „TK-Lachsfilets, 2 Stück (je ca. 125 g)“']],
   ['0.20','09.12.2026',['Nach Sprechen oder Foto erscheint das Erkannte als Knöpfe: einzeln antippen, „Alle hinzufügen“, „Bearbeiten“ oder „Abbrechen“']],
@@ -436,19 +440,20 @@ function render(){
       var old=done.map(function(i){return [i.id,data.items[i.id]]});old.forEach(function(p){store.remove('items',p[0])});
       toast(old.length+' Artikel entfernt',function(){old.forEach(function(p){store.set('items',p[0],p[1])})})}}));
   }
+  var clr=null;
   if(all.length){
-    var armed=false,clr=el('button',{type:'button','class':'btn d wide',style:'margin-top:10px',text:'Ganze Liste leeren',onclick:function(){
-      if(!armed){armed=true;clr.textContent='Wirklich alle '+all.length+' Artikel löschen? Nochmal tippen';setTimeout(function(){if(armed){armed=false;clr.textContent='Ganze Liste leeren'}},4000);return}
+    var armed=false;clr=el('button',{type:'button','class':'lnk',text:'Liste leeren',onclick:function(){
+      if(!armed){armed=true;clr.textContent='Wirklich alle '+all.length+' löschen? Nochmal tippen';clr.classList.add('warn');setTimeout(function(){if(armed){armed=false;clr.textContent='Liste leeren';clr.classList.remove('warn')}},4000);return}
       armed=false;var old=all.map(function(i){return [i.id,data.items[i.id]]});
       saveUndo({kind:'clear',list:cur,items:old,label:'„'+lists()[cur].name+'“ geleert, '+old.length+' Artikel'});
       old.forEach(function(p){store.remove('items',p[0])});render();
       toast('Liste geleert ('+old.length+')',function(){old.forEach(function(p){store.set('items',p[0],p[1])});ls('undo',null)});
     }});
-    box.appendChild(clr);
   }
-  var L=lists(),mg=[el('button',{type:'button','class':'btn',style:'flex:1',text:'✎ Liste umbenennen',onclick:function(){listDialog(cur)}})];
-  if(cur!==MAIN)mg.push(el('button',{type:'button','class':'btn d',style:'flex:1',text:'🗑 Liste „'+L[cur].name+'“ löschen',onclick:function(){listDialog(cur,true)}}));
-  box.appendChild(el('div',{'class':'row',style:'margin-top:10px;flex-wrap:nowrap'},mg));
+  var L=lists(),mg=[];if(clr)mg.push(clr);
+  mg.push(el('button',{type:'button','class':'lnk',text:'Umbenennen',onclick:function(){listDialog(cur)}}));
+  if(cur!==MAIN)mg.push(el('button',{type:'button','class':'lnk','aria-label':'Liste „'+L[cur].name+'“ löschen',text:'Liste löschen',onclick:function(){listDialog(cur,true)}}));
+  box.appendChild(el('div',{'class':'mgmt'},mg));
   var ub=undoBanner();if(ub)box.insertBefore(ub,box.firstChild);
   migrateFavs();
   suggest();

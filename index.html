@@ -35,6 +35,12 @@ input,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(
 .add{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;align-items:start}
 .grp summary{cursor:pointer;color:var(--muted);font-size:.88rem;padding:6px 0}
 .grp[open] summary{margin-bottom:6px}
+#lists.tabs{margin:0 -16px 10px;padding:2px 16px;scrollbar-width:none;flex-wrap:nowrap}
+#lists .chip{white-space:nowrap;flex:none;display:inline-flex;align-items:center}
+.tabs::-webkit-scrollbar{display:none}
+.tabs .chip{min-height:38px}
+.tabs .chip .cnt{font-size:.78rem;opacity:.75;margin-left:6px}
+.tabs .chip.add{border-style:dashed;background:transparent}
 .tools{display:flex;gap:8px;margin-top:8px}
 .tool{flex:1 1 0;min-width:0;min-height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #micBtn[aria-pressed="true"]{color:#fff}
@@ -118,6 +124,7 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <section id="vSetup" hidden></section>
 
 <section id="vList" hidden>
+<div class="chips tabs" id="lists" role="tablist" aria-label="Listen"></div>
 <form class="add" id="addForm" autocomplete="off">
 <textarea id="addName" rows="1" placeholder="Was fehlt?" aria-label="Artikel" enterkeyhint="done"></textarea>
 <button class="btn p" aria-label="Hinzufügen">+</button>
@@ -129,6 +136,7 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 </div>
 <div class="card" id="addMore" hidden style="margin-top:8px"></div>
 <p class="hint" id="ocrInfo" role="status" hidden style="margin-top:8px"></p>
+<div class="card" id="review" hidden style="margin-top:8px"></div>
 <input type="file" id="camFile" accept="image/*" hidden>
 <div class="chips wrap" id="sugg" aria-label="Vorschläge" hidden></div>
 <div id="items"></div>
@@ -157,9 +165,12 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.18',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.20',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.20','09.12.2026',['Nach Sprechen oder Foto erscheint das Erkannte als Knöpfe: einzeln antippen, „Alle hinzufügen“, „Bearbeiten“ oder „Abbrechen“']],
+  ['0.19','09.12.2026',['Mehrere Listen: oben „＋ Liste“ antippen, Namen vergeben (z. B. Drogerie). Aktive Liste nochmal antippen = umbenennen oder löschen',
+    '„Ganze Liste leeren“ unten in der Liste (mit Bestätigung und Rückgängig)']],
   ['0.18','09.12.2026',['Hilfetext für gesperrte Kamera/Mikrofon korrigiert (Freigabe über Chrome-Website-Einstellungen)']],
   ['0.17','09.12.2026',['„Immer wieder“ ist wieder eure gemeinsame Liste (beide sehen dieselben ★)']],
   ['0.16','09.12.2026',['Bei gesperrter Kamera oder gesperrtem Mikrofon steht jetzt, wie man es in der installierten App freigibt']],
@@ -323,14 +334,14 @@ function addText(text,opt){
 function grow(){var t=$('addName');t.style.height='auto';if(t.value)t.style.height=(t.scrollHeight+2)+'px'}
 function addItem(name,extra){
   name=name.trim().slice(0,80);if(!name)return;
-  var dup=Object.keys(data.items).filter(function(i){return same(data.items[i].name,name)})[0];
+  var dup=curItems().filter(function(i){return same(data.items[i].name,name)})[0];
   if(dup){
     var d=data.items[dup];
     if(!d.done)return;
     store.update('items',dup,{done:false,by:me,at:Date.now(),qty:(extra&&extra.qty)||''});return dup;
   }
   var lc=catFor(name),learned=!!((data.meta.cats||{})[hkey(canon(name))]),explicit=extra&&extra.explicit,id=rid(12);
-  var o=Object.assign({name:name,qty:'',note:'',cat:lc,by:me,at:Date.now(),done:false},clean(extra||{}));delete o.explicit;
+  var o=Object.assign({name:name,qty:'',note:'',cat:lc,by:me,at:Date.now(),done:false},clean(extra||{}));delete o.explicit;if(cur!==MAIN)o.list=cur;
   if(!CATS[o.cat]||(learned&&!explicit))o.cat=explicit&&CATS[o.cat]?o.cat:lc;
   if(explicit)learnCat(name,o.cat);
   store.set('items',id,o);
@@ -373,7 +384,11 @@ function unrecord(i){
   var t=p.t.slice(),lt=t[t.length-1];if(Date.now()-lt>10*60000)return;
   t.pop();store.hist(k,{name:p.name,cat:p.cat,qty:p.qty||'',n:Math.max(0,(p.n||1)-1),last:t.length?t[t.length-1]:0,t:t});
 }
-function isOpen(n){return Object.values(data.items).some(function(i){return !i.done&&same(i.name,n)})}
+var MAIN='main',cur=ls('curList')||MAIN;
+function lists(){var m=Object.assign({},data.meta.lists||{});if(!m[MAIN])m[MAIN]={name:'Einkaufsliste',at:0};return m}
+function listOf(i){return i.list||MAIN}
+function curItems(){if(!lists()[cur])cur=MAIN;return Object.keys(data.items).filter(function(id){return listOf(data.items[id])===cur})}
+function isOpen(n){return curItems().some(function(id){var i=data.items[id];return !i.done&&same(i.name,n)})}
 function toggleDone(i){
   var now=Date.now();store.update('items',i.id,{done:!i.done,doneBy:me,doneAt:now});
   if(!i.done)record(i);else if(i.doneAt&&now-i.doneAt<10*60000)unrecord(i);
@@ -395,7 +410,8 @@ function migrateFavs(){
 /* ---------- Darstellung ---------- */
 function render(){
   if(!store)return;
-  var all=Object.keys(data.items).map(function(id){return Object.assign({id:id},data.items[id])});
+  renderLists();
+  var all=curItems().map(function(id){return Object.assign({id:id},data.items[id])});
   var open=all.filter(function(i){return !i.done}),done=all.filter(function(i){return i.done});
   var box=$('items');box.replaceChildren();
   order().forEach(function(c){
@@ -406,17 +422,65 @@ function render(){
   var nw=open.filter(function(i){return i.by&&i.by!==me&&(i.at||0)>seenAt}),byP={};
   nw.forEach(function(i){byP[i.by]=(byP[i.by]||0)+1});
   if(nw.length)box.insertBefore(el('p',{'class':'hint',style:'margin:14px 4px 0;color:var(--b);font-weight:600',text:Object.keys(byP).map(function(p){return byP[p]+' neu von '+p}).join(' · ')+' seit deinem letzten Besuch'}),box.firstChild);
-  if(!open.length)box.appendChild(el('div',{'class':'empty',text:done.length?'Alles erledigt.':'Noch nichts auf der Liste.'}));
+  if(!open.length)box.appendChild(el('div',{'class':'empty',text:done.length?'Alles erledigt.':'Noch nichts auf der Liste „'+lists()[cur].name+'“.'}));
   if(done.length){
     box.appendChild(group('Im Wagen ('+done.length+')',done.sort(function(a,b){return (b.doneAt||0)-(a.doneAt||0)})));
     box.appendChild(el('button',{type:'button','class':'btn wide',style:'margin-top:10px',text:'Erledigte entfernen',onclick:function(){
       var old=done.map(function(i){return [i.id,data.items[i.id]]});old.forEach(function(p){store.remove('items',p[0])});
       toast(old.length+' Artikel entfernt',function(){old.forEach(function(p){store.set('items',p[0],p[1])})})}}));
   }
+  if(all.length){
+    var armed=false,clr=el('button',{type:'button','class':'btn d wide',style:'margin-top:10px',text:'Ganze Liste leeren',onclick:function(){
+      if(!armed){armed=true;clr.textContent='Wirklich alle '+all.length+' Artikel löschen? Nochmal tippen';setTimeout(function(){if(armed){armed=false;clr.textContent='Ganze Liste leeren'}},4000);return}
+      armed=false;var old=all.map(function(i){return [i.id,data.items[i.id]]});old.forEach(function(p){store.remove('items',p[0])});
+      toast('Liste geleert ('+old.length+')',function(){old.forEach(function(p){store.set('items',p[0],p[1])})});
+    }});
+    box.appendChild(clr);
+  }
   migrateFavs();
   suggest();
   renderFavs();
   var vw=versionWarn();if(vw.newer.length&&!newV){newV='neuer';checkUpdate(false)}
+}
+function renderLists(){
+  var L=lists(),box=$('lists'),ids=Object.keys(L).sort(function(a,b){return a===MAIN?-1:b===MAIN?1:(L[a].at||0)-(L[b].at||0)});
+  if(!L[cur])cur=MAIN;
+  box.replaceChildren.apply(box,ids.map(function(id){
+    var n=Object.keys(data.items).filter(function(k){var i=data.items[k];return listOf(i)===id&&!i.done}).length;
+    var nw=Object.keys(data.items).some(function(k){var i=data.items[k];return listOf(i)===id&&!i.done&&i.by&&i.by!==me&&(i.at||0)>seenAt});
+    return el('button',{type:'button','class':'chip',role:'tab','aria-selected':String(id===cur),'aria-pressed':String(id===cur),
+      onclick:function(){if(id===cur)return listDialog(id);cur=id;ls('curList',cur);closeAll();render();scrollTo(0,0)}},
+      [el('span',{text:L[id].name}),el('span',{'class':'cnt',text:n?String(n):''}),nw&&id!==cur?el('span',{'class':'new',text:'NEU'}):null]);
+  }).concat([el('button',{type:'button','class':'chip add',text:'＋ Liste',onclick:function(){listDialog(null)}})]));
+  var a=box.querySelector('[aria-selected="true"]');if(a&&a.scrollIntoView)try{a.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}
+}
+function closeAll(){if(openSw)openSw.close();$('addName').value='';grow();suggest()}
+function listDialog(id){
+  var d=$('dlg'),L=lists(),isNew=!id,name=el('input',{value:isNew?'':L[id].name,maxlength:'30',required:'',placeholder:'z. B. Drogerie, Baumarkt, Party','aria-label':'Name der Liste'});
+  var kids=[el('h2',{text:isNew?'Neue Liste':'Liste „'+L[id].name+'“'}),el('label',{},[el('span',{text:'Name'}),name]),
+    el('button',{'class':'btn p',text:isNew?'Liste anlegen':'Umbenennen'}),
+    el('button',{type:'button','class':'btn',text:'Abbrechen',onclick:function(){d.close()}})];
+  if(!isNew&&id!==MAIN){
+    var cnt=Object.keys(data.items).filter(function(k){return listOf(data.items[k])===id}).length,armed=false;
+    var del=el('button',{type:'button','class':'btn d',text:'Liste löschen'+(cnt?' (mit '+cnt+' Artikeln)':''),onclick:function(){
+      if(!armed){armed=true;del.textContent='Wirklich löschen? Nochmal tippen';return}
+      var oldItems=Object.keys(data.items).filter(function(k){return listOf(data.items[k])===id}).map(function(k){return [k,data.items[k]]}),oldL=JSON.parse(JSON.stringify(data.meta.lists||{}));
+      oldItems.forEach(function(p){store.remove('items',p[0])});
+      var nl=Object.assign({},data.meta.lists||{});delete nl[id];store.set('meta','lists',nl);
+      cur=MAIN;ls('curList',cur);d.close();
+      toast('Liste „'+L[id].name+'“ gelöscht',function(){store.set('meta','lists',oldL);oldItems.forEach(function(p){store.set('items',p[0],p[1])})});
+    }});
+    kids.push(del);
+  }
+  d.replaceChildren(el('form',{onsubmit:function(e){
+    e.preventDefault();var n=name.value.trim().slice(0,30);if(!n)return;
+    var dupl=Object.keys(L).filter(function(k){return k!==id&&norm(L[k].name)===norm(n)})[0];
+    if(dupl){toast('Eine Liste „'+n+'“ gibt es schon.');return}
+    if(isNew){var nid=rid(10);store.meta('lists',nid,{name:n,at:Date.now(),by:me});cur=nid;ls('curList',cur)}
+    else store.meta('lists',id,Object.assign({},L[id],{name:n}));
+    d.close();render();
+  }},kids));
+  d.showModal();if(isNew)name.focus();
 }
 function suggest(){
   var q=norm($('addName').value),box=$('sugg'),seen={},hits=[],H=histList(),cnt={};
@@ -654,8 +718,7 @@ function readPhoto(file){
   .then(function(r){
     var text=cleanOcr(r.data.text);
     if(!text){ocrInfo('Kein Text erkannt. Näher ran, gerade halten, gutes Licht.');return}
-    var t=$('addName');t.value=(t.value.trim()?t.value.trim()+'\n':'')+text;grow();suggest();
-    ocrInfo('Bitte prüfen und korrigieren, dann auf + tippen.');
+    ocrInfo('');review(text,'📷 Auf dem Foto erkannt');
   })
   .catch(function(){ocrInfo('Texterkennung nicht möglich. Beim ersten Mal ist Internet nötig.')})
   .then(function(){busy=false;if(worker)worker.terminate()});
@@ -724,6 +787,30 @@ function versionWarn(){
   return {older:older,newer:newer};
 }
 
+/* ---------- Erkanntes prüfen: einzeln, alle oder abbrechen ---------- */
+function review(text,title){
+  var box=$('review'),items=parseList(text),left=items.length;
+  if(!items.length){box.hidden=true;return}
+  function done(){box.hidden=true;box.replaceChildren()}
+  var chips=items.map(function(p){
+    var b=el('button',{type:'button','class':'chip',onclick:function(){
+      if(b.disabled)return;var id=addItem(p.name,{qty:p.qty});b.disabled=true;b.setAttribute('aria-pressed','true');b.textContent='✓ '+label(p);
+      if(!id)b.textContent='✓ '+p.name+' (schon da)';left--;allBtn.textContent='Alle '+left+' hinzufügen';if(!left)setTimeout(done,600);
+    }},[el('span',{text:label(p)})]);return b;
+  });
+  function label(p){return p.qty?p.qty+' '+p.name:p.name}
+  var allBtn=el('button',{type:'button','class':'btn p',text:'Alle '+left+' hinzufügen',onclick:function(){
+    var n=0;chips.forEach(function(b,k){if(!b.disabled){b.click();n++}});done();if(n)toast(n+' Artikel hinzugefügt');
+  }});
+  box.replaceChildren(
+    el('div',{'class':'row',style:'justify-content:space-between'},[el('strong',{text:title}),el('span',{'class':'hint',text:'Antippen = einzeln hinzufügen'})]),
+    el('div',{'class':'chips wrap'},chips),
+    el('div',{'class':'row'},[allBtn,
+      el('button',{type:'button','class':'btn',text:'Bearbeiten',onclick:function(){var rest=items.filter(function(p,k){return !chips[k].disabled}).map(label).join('\n');var t=$('addName');t.value=(t.value.trim()?t.value.trim()+'\n':'')+rest;grow();done();t.focus()}}),
+      el('button',{type:'button','class':'btn',text:'Abbrechen',onclick:done})]));
+  box.hidden=false;
+}
+
 /* ---------- Spracheingabe ---------- */
 var SR=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
 var NUMW={ein:1,eine:1,einen:1,einem:1,einer:1,zwei:2,drei:3,vier:4,'fünf':5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,'zwölf':12,zwanzig:20};
@@ -754,7 +841,7 @@ function listen(){
   rec.onresult=function(e){var it='';for(var j=e.resultIndex;j<e.results.length;j++){if(e.results[j].isFinal){var ft=e.results[j][0].transcript.trim();if(finalT&&ft.toLowerCase().indexOf(finalT.trim().toLowerCase())===0)finalT=ft+' ';else finalT+=ft+' '}else it+=e.results[j][0].transcript}latest=(finalT+it).trim();ocrInfo('🎤 '+latest)};
   rec.onerror=function(e){ocrInfo(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon gesperrt. Freigeben in Chrome: ⋮ → Einstellungen → Website-Einstellungen → Mikrofon → '+location.hostname+' → Zulassen, dann App neu öffnen.':e.error==='no-speech'?'Nichts gehört – nochmal versuchen.':'Spracheingabe nicht möglich ('+e.error+').')};
   rec.onend=function(){rec=null;micState(false);var heard=(finalT.trim()||latest);var list=speechToList(heard);if(!list&&!/nicht|Nichts/.test($('ocrInfo').textContent))ocrInfo('Nichts verstanden – nochmal auf „Sprechen“ tippen.');
-    if(list){var t=$('addName');t.value=(t.value.trim()?t.value.trim()+'\n':'')+list;grow();suggest();ocrInfo('Bitte prüfen, dann auf + tippen.')}};
+    if(list){ocrInfo('');review(list,'🎤 Verstanden')}};
   try{rec.start()}catch(e){rec=null;micState(false)}
 }
 if(SR){$('micBtn').hidden=false;$('micBtn').addEventListener('click',listen)}

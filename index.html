@@ -157,9 +157,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.15',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.16',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.16','09.12.2026',['Bei gesperrter Kamera oder gesperrtem Mikrofon steht jetzt, wie man es in der installierten App freigibt']],
   ['0.15','09.12.2026',['„Immer wieder“ ist jetzt persönlich: jede/r sieht nur die eigenen ★-Favoriten','Die vorgegebenen Standardartikel (Milch, Eier, Butter …) sind entfernt']],
   ['0.14','09.12.2026',['„Häufig gekauft“ lässt sich zurücksetzen (Immer wieder → ganz unten, mit Rückgängig)']],
   ['0.13','09.12.2026',['Gruppe tritt in den Hintergrund: Knopf heißt nur noch „Menge“, die Gruppe ist eingeklappt („Gruppe festlegen“ bzw. „Gruppe: … · ändern“)']],
@@ -672,7 +673,7 @@ function openCamera(){
   function stop(){if(stream)stream.getTracks().forEach(function(t){t.stop()});stream=null}
   d.addEventListener('close',function(){closed=true;stop()},{once:true});
   d.showModal();
-  function fail(){video.hidden=true;shot.hidden=true;info.textContent='Die Kamera wurde nicht erlaubt oder ist hier gesperrt. In Chrome: Schloss-Symbol neben der Adresse → Berechtigungen → Kamera erlauben. Oder ein Bild aus der Galerie wählen.'}
+  function fail(){video.hidden=true;shot.hidden=true;info.textContent='Kamera gesperrt. Freigeben: App-Symbol lange drücken → App-Info → Berechtigungen → Kamera → Zulassen. Oder in Chrome: ⋮ → Einstellungen → Website-Einstellungen → Kamera → andreasschempp.github.io. Bis dahin: Bild aus der Galerie wählen.'}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return fail();
   navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}}}).then(function(s){
     stream=s;if(closed)return stop();
@@ -749,7 +750,7 @@ function listen(){
   rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
   var finalT='',latest='';micState(true);ocrInfo('🎤 Ich höre … z. B. „Milch, zwei Gurken und Brot“');
   rec.onresult=function(e){var it='';for(var j=e.resultIndex;j<e.results.length;j++){if(e.results[j].isFinal){var ft=e.results[j][0].transcript.trim();if(finalT&&ft.toLowerCase().indexOf(finalT.trim().toLowerCase())===0)finalT=ft+' ';else finalT+=ft+' '}else it+=e.results[j][0].transcript}latest=(finalT+it).trim();ocrInfo('🎤 '+latest)};
-  rec.onerror=function(e){ocrInfo(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt. In Chrome: Schloss-Symbol → Berechtigungen → Mikrofon.':e.error==='no-speech'?'Nichts gehört – nochmal versuchen.':'Spracheingabe nicht möglich ('+e.error+').')};
+  rec.onerror=function(e){ocrInfo(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon gesperrt. Freigeben: App-Symbol lange drücken → App-Info → Berechtigungen → Mikrofon → Zulassen (oder Chrome → Einstellungen → Website-Einstellungen → Mikrofon).':e.error==='no-speech'?'Nichts gehört – nochmal versuchen.':'Spracheingabe nicht möglich ('+e.error+').')};
   rec.onend=function(){rec=null;micState(false);var heard=(finalT.trim()||latest);var list=speechToList(heard);if(!list&&!/nicht|Nichts/.test($('ocrInfo').textContent))ocrInfo('Nichts verstanden – nochmal auf „Sprechen“ tippen.');
     if(list){var t=$('addName');t.value=(t.value.trim()?t.value.trim()+'\n':'')+list;grow();suggest();ocrInfo('Bitte prüfen, dann auf + tippen.')}};
   try{rec.start()}catch(e){rec=null;micState(false)}

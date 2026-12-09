@@ -165,9 +165,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.21',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.22',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.22','09.12.2026',['Nach „Ganze Liste leeren“ oder „Liste löschen“ bleibt 24 Stunden ein „↩ Wiederherstellen“ sichtbar','Unten in der Liste: „Liste umbenennen“ und „Liste löschen“']],
   ['0.21','09.12.2026',['Mengen mit Klammerzusatz werden richtig erkannt, z. B. „TK-Lachsfilets, 2 Stück (je ca. 125 g)“']],
   ['0.20','09.12.2026',['Nach Sprechen oder Foto erscheint das Erkannte als Knöpfe: einzeln antippen, „Alle hinzufügen“, „Bearbeiten“ oder „Abbrechen“']],
   ['0.19','09.12.2026',['Mehrere Listen: oben „＋ Liste“ antippen, Namen vergeben (z. B. Drogerie). Aktive Liste nochmal antippen = umbenennen oder löschen',
@@ -438,15 +439,35 @@ function render(){
   if(all.length){
     var armed=false,clr=el('button',{type:'button','class':'btn d wide',style:'margin-top:10px',text:'Ganze Liste leeren',onclick:function(){
       if(!armed){armed=true;clr.textContent='Wirklich alle '+all.length+' Artikel löschen? Nochmal tippen';setTimeout(function(){if(armed){armed=false;clr.textContent='Ganze Liste leeren'}},4000);return}
-      armed=false;var old=all.map(function(i){return [i.id,data.items[i.id]]});old.forEach(function(p){store.remove('items',p[0])});
-      toast('Liste geleert ('+old.length+')',function(){old.forEach(function(p){store.set('items',p[0],p[1])})});
+      armed=false;var old=all.map(function(i){return [i.id,data.items[i.id]]});
+      saveUndo({kind:'clear',list:cur,items:old,label:'„'+lists()[cur].name+'“ geleert, '+old.length+' Artikel'});
+      old.forEach(function(p){store.remove('items',p[0])});render();
+      toast('Liste geleert ('+old.length+')',function(){old.forEach(function(p){store.set('items',p[0],p[1])});ls('undo',null)});
     }});
     box.appendChild(clr);
   }
+  var L=lists(),mg=[el('button',{type:'button','class':'btn',style:'flex:1',text:'✎ Liste umbenennen',onclick:function(){listDialog(cur)}})];
+  if(cur!==MAIN)mg.push(el('button',{type:'button','class':'btn d',style:'flex:1',text:'🗑 Liste „'+L[cur].name+'“ löschen',onclick:function(){listDialog(cur,true)}}));
+  box.appendChild(el('div',{'class':'row',style:'margin-top:10px;flex-wrap:nowrap'},mg));
+  var ub=undoBanner();if(ub)box.insertBefore(ub,box.firstChild);
   migrateFavs();
   suggest();
   renderFavs();
   var vw=versionWarn();if(vw.newer.length&&!newV){newV='neuer';checkUpdate(false)}
+}
+function saveUndo(o){o.at=Date.now();ls('undo',o)}
+function undoBanner(){
+  var u=ls('undo');if(!u||Date.now()-u.at>864e5)return null;
+  if(u.kind==='clear'&&u.list!==cur)return null;
+  var min=Math.round((Date.now()-u.at)/6e4),t=min<1?'gerade eben':min<60?'vor '+min+' Min':'vor '+Math.round(min/60)+' Std';
+  return el('div',{'class':'card',style:'flex-direction:row;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;border-color:var(--warn)'},[
+    el('span',{text:u.label+' ('+t+')'}),
+    el('div',{'class':'row',style:'flex-wrap:nowrap'},[
+      el('button',{type:'button','class':'btn p',text:'↩ Wiederherstellen',onclick:function(){
+        if(u.lists)store.set('meta','lists',u.lists);
+        (u.items||[]).forEach(function(p){store.set('items',p[0],p[1])});
+        if(u.list){cur=u.list;ls('curList',cur)}ls('undo',null);toast('Wiederhergestellt');render()}}),
+      el('button',{type:'button','class':'btn','aria-label':'Hinweis schließen',text:'✕',onclick:function(){ls('undo',null);render()}})])]);
 }
 function renderLists(){
   var L=lists(),box=$('lists'),ids=Object.keys(L).sort(function(a,b){return a===MAIN?-1:b===MAIN?1:(L[a].at||0)-(L[b].at||0)});
@@ -456,12 +477,12 @@ function renderLists(){
     var nw=Object.keys(data.items).some(function(k){var i=data.items[k];return listOf(i)===id&&!i.done&&i.by&&i.by!==me&&(i.at||0)>seenAt});
     return el('button',{type:'button','class':'chip',role:'tab','aria-selected':String(id===cur),'aria-pressed':String(id===cur),
       onclick:function(){if(id===cur)return listDialog(id);cur=id;ls('curList',cur);closeAll();render();scrollTo(0,0)}},
-      [el('span',{text:L[id].name}),el('span',{'class':'cnt',text:n?String(n):''}),nw&&id!==cur?el('span',{'class':'new',text:'NEU'}):null]);
+      [el('span',{text:L[id].name+(id===cur?' ▾':'')}),el('span',{'class':'cnt',text:n?String(n):''}),nw&&id!==cur?el('span',{'class':'new',text:'NEU'}):null]);
   }).concat([el('button',{type:'button','class':'chip add',text:'＋ Liste',onclick:function(){listDialog(null)}})]));
   var a=box.querySelector('[aria-selected="true"]');if(a&&a.scrollIntoView)try{a.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}
 }
 function closeAll(){if(openSw)openSw.close();$('addName').value='';grow();suggest()}
-function listDialog(id){
+function listDialog(id,toDelete){
   var d=$('dlg'),L=lists(),isNew=!id,name=el('input',{value:isNew?'':L[id].name,maxlength:'30',required:'',placeholder:'z. B. Drogerie, Baumarkt, Party','aria-label':'Name der Liste'});
   var kids=[el('h2',{text:isNew?'Neue Liste':'Liste „'+L[id].name+'“'}),el('label',{},[el('span',{text:'Name'}),name]),
     el('button',{'class':'btn p',text:isNew?'Liste anlegen':'Umbenennen'}),
@@ -471,13 +492,15 @@ function listDialog(id){
     var del=el('button',{type:'button','class':'btn d',text:'Liste löschen'+(cnt?' (mit '+cnt+' Artikeln)':''),onclick:function(){
       if(!armed){armed=true;del.textContent='Wirklich löschen? Nochmal tippen';return}
       var oldItems=Object.keys(data.items).filter(function(k){return listOf(data.items[k])===id}).map(function(k){return [k,data.items[k]]}),oldL=JSON.parse(JSON.stringify(data.meta.lists||{}));
+      saveUndo({kind:'list',list:id,lists:oldL,items:oldItems,label:'Liste „'+L[id].name+'“ gelöscht'});
       oldItems.forEach(function(p){store.remove('items',p[0])});
       var nl=Object.assign({},data.meta.lists||{});delete nl[id];store.set('meta','lists',nl);
-      cur=MAIN;ls('curList',cur);d.close();
+      cur=MAIN;ls('curList',cur);d.close();render();
       toast('Liste „'+L[id].name+'“ gelöscht',function(){store.set('meta','lists',oldL);oldItems.forEach(function(p){store.set('items',p[0],p[1])})});
     }});
     kids.push(del);
-  }
+    if(toDelete){armed=true;del.textContent='Wirklich löschen'+(cnt?' (mit '+cnt+' Artikeln)':'')+'? Nochmal tippen'}
+  }else if(id===MAIN)kids.push(el('p',{'class':'hint',text:'Die Hauptliste bleibt immer bestehen – sie kann umbenannt oder geleert werden.'}));
   d.replaceChildren(el('form',{onsubmit:function(e){
     e.preventDefault();var n=name.value.trim().slice(0,30);if(!n)return;
     var dupl=Object.keys(L).filter(function(k){return k!==id&&norm(L[k].name)===norm(n)})[0];

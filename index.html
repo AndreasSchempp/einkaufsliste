@@ -137,7 +137,7 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 
 <section id="vFav" hidden>
 <h2>Immer wieder</h2>
-<p class="hint">Antippen setzt den Artikel auf die Liste. Neue merkt ihr mit dem ☆ in der Liste.</p>
+<p class="hint">Deine persönlichen Favoriten – nur du siehst sie. Antippen setzt den Artikel auf die Liste, merken mit ☆ in der Liste.</p>
 <div id="favs"></div>
 <h2 style="margin-top:24px">Häufig gekauft</h2>
 <div class="chips" id="recMode" role="group" aria-label="Ansicht"></div>
@@ -157,9 +157,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.14',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.15',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.15','09.12.2026',['„Immer wieder“ ist jetzt persönlich: jede/r sieht nur die eigenen ★-Favoriten','Die vorgegebenen Standardartikel (Milch, Eier, Butter …) sind entfernt']],
   ['0.14','09.12.2026',['„Häufig gekauft“ lässt sich zurücksetzen (Immer wieder → ganz unten, mit Rückgängig)']],
   ['0.13','09.12.2026',['Gruppe tritt in den Hintergrund: Knopf heißt nur noch „Menge“, die Gruppe ist eingeklappt („Gruppe festlegen“ bzw. „Gruppe: … · ändern“)']],
   ['0.12','09.12.2026',['Eingabe aufgeräumt: beschriftete Knöpfe „Sprechen“, „Foto“ und „Menge/Gruppe“ unter dem Eingabefeld',
@@ -336,7 +337,7 @@ function removeItem(id){var old=data.items[id];store.remove('items',id);toast('�
 function toggleFav(i){
   var f=favByName(i.name);
   if(f){store.remove('favs',f);toast('Nicht mehr bei „Immer wieder“')}
-  else{store.set('favs',rid(12),{name:i.name,qty:i.qty||'',cat:CATS[i.cat]?i.cat:catFor(i.name)});toast('★ Bei „Immer wieder“ gemerkt')}
+  else{store.set('favs',rid(12),{name:i.name,qty:i.qty||'',cat:CATS[i.cat]?i.cat:catFor(i.name),owner:me});toast('★ Bei „Immer wieder“ gemerkt')}
 }
 function catFor(name){var m=data.meta.cats||{},k=hkey(canon(name));return CATS[m[k]]?m[k]:guess(name).c}
 function learnCat(name,cat){if(!CATS[cat])return;var m=data.meta.cats||{},k=hkey(canon(name));if(m[k]===cat)return;if(!m[k]&&guess(name).c===cat)return;store.meta('cats',k,cat)}
@@ -375,7 +376,18 @@ function toggleDone(i){
   if(!i.done)record(i);else if(i.doneAt&&now-i.doneAt<10*60000)unrecord(i);
 }
 function ago(t){var d=Math.floor((Date.now()-t)/DAY);return d<1?'heute':d<2?'gestern':'vor '+d+' Tagen'}
-function favByName(n){return Object.keys(data.favs).filter(function(i){return same(data.favs[i].name,n)})[0]}
+/* Persönliche Favoriten: jede Person sieht nur ihre eigenen (owner). Alte Einträge ohne owner gelten für beide, bis sie entfernt werden. */
+var SEED=['Milch','Eier','Butter','Brot','Bananen','Äpfel','Tomaten','Joghurt','Kaffee','Klopapier'];
+function mine(f){return f&&(f.owner===me||!f.owner)}
+function myFavIds(){return Object.keys(data.favs).filter(function(id){return mine(data.favs[id])})}
+function myFavs(){return myFavIds().map(function(id){return data.favs[id]})}
+function favByName(n){return myFavIds().filter(function(i){return same(data.favs[i].name,n)})[0]}
+var favMig=false;
+function migrateFavs(){
+  var st=data.meta.settings;if(favMig||!st||st.favV2)return;favMig=true;
+  Object.keys(data.favs).forEach(function(id){var f=data.favs[id];if(!f.owner&&!f.qty&&SEED.indexOf(f.name)>=0)store.remove('favs',id)});
+  store.set('meta','settings',Object.assign({},st,{favV2:true}));
+}
 
 /* ---------- Darstellung ---------- */
 function render(){
@@ -398,6 +410,7 @@ function render(){
       var old=done.map(function(i){return [i.id,data.items[i.id]]});old.forEach(function(p){store.remove('items',p[0])});
       toast(old.length+' Artikel entfernt',function(){old.forEach(function(p){store.set('items',p[0],p[1])})})}}));
   }
+  migrateFavs();
   suggest();
   renderFavs();
   var vw=versionWarn();if(vw.newer.length&&!newV){newV='neuer';checkUpdate(false)}
@@ -406,14 +419,14 @@ function suggest(){
   var q=norm($('addName').value),box=$('sugg'),seen={},hits=[],H=histList(),cnt={};
   H.forEach(function(x){cnt[canon(x.name)]=x.n||0});
   if(!q){box.hidden=true;box.replaceChildren();return}
-  Object.values(data.favs).concat(H,Object.values(data.items)).forEach(function(x){
+  myFavs().concat(H,Object.values(data.items)).forEach(function(x){
     var k=canon(x.name);if(seen[k]||norm(x.name)===q||norm(x.name).indexOf(q)<0)return;seen[k]=1;
     if(!isOpen(x.name))hits.push(x);
   });
   hits.sort(function(a,b){return (norm(a.name).indexOf(q)-norm(b.name).indexOf(q))||((cnt[canon(b.name)]||0)-(cnt[canon(a.name)]||0))});
   if(hits.length<6&&q.length>=4){
     var fz=[];
-    Object.values(data.favs).concat(H,Object.values(data.items),dict()).forEach(function(x){
+    myFavs().concat(H,Object.values(data.items),dict()).forEach(function(x){
       var k=canon(x.name);if(seen[k]||isOpen(x.name))return;var f=fuzzy(q,x.name);if(f<9){seen[k]=1;fz.push({x:x,f:f,c:cnt[k]||0})}
     });
     fz.sort(function(a,b){return (a.f-b.f)||(b.c-a.c)});
@@ -506,7 +519,7 @@ function swipe(wrap,front,i){
 function renderFavs(){
   var box=$('favs');box.replaceChildren();
   order().forEach(function(c){
-    var g=Object.keys(data.favs).filter(function(id){return (CATS[data.favs[id].cat]?data.favs[id].cat:'sonst')===c});if(!g.length)return;
+    var g=myFavIds().filter(function(id){return (CATS[data.favs[id].cat]?data.favs[id].cat:'sonst')===c});if(!g.length)return;
     box.appendChild(el('div',{'class':'group'},[el('span',{'class':'lbl',text:CATS[c][0]}),el('div',{'class':'list'},g.map(function(id){
       var f=data.favs[id];
       var on=isOpen(f.name);
@@ -564,7 +577,7 @@ function editItem(id){
       store.update('items',id,o);
       if(o.cat!==i.cat){learnCat(n,o.cat);toast('Gruppe gemerkt: „'+n+'“ kommt künftig zu '+CATS[o.cat][0])}
       var f=favByName(i.name);
-      if(f)store.set('favs',f,{name:n,qty:o.qty,cat:o.cat});
+      if(f)store.set('favs',f,Object.assign({},data.favs[f],{name:n,qty:o.qty,cat:o.cat}));
       d.close();
     }},[
     L('Artikel',name),el('span',{'class':'lbl',text:'Menge und Einheit (optional)'}),qf.box,L('Notiz',note),el('details',{'class':'grp'},[el('summary',{text:'Gruppe: '+(CATS[i.cat]||CATS.sonst)[0]+' · ändern'}),cat]),
@@ -829,8 +842,7 @@ function boot(created){
     store.start();
     setTimeout(reportVersion,1500);
     if(fresh){
-      store.set('meta','settings',{order:ORDER,first:me});
-      ['Milch','Eier','Butter','Brot','Bananen','Äpfel','Tomaten','Joghurt','Kaffee','Klopapier'].forEach(function(n){store.set('favs',rid(12),{name:n,qty:'',cat:guess(n).c})});
+      store.set('meta','settings',{order:ORDER,first:me,favV2:true});
     }
   }
   show('List');render();

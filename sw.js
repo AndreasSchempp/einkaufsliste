@@ -1,5 +1,5 @@
 // Hält die App ohne Empfang startfähig. Bei jeder neuen Version die Nummer erhöhen.
-const CACHE = 'einkaufsliste-v10';
+const CACHE = 'einkaufsliste-v13';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 const LOCAL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 const REMOTE = [SDK + 'firebase-app-compat.js', SDK + 'firebase-firestore-compat.js'];
@@ -13,7 +13,8 @@ self.addEventListener('fetch', e => {
   const url = e.request.url;
   if (e.request.method !== 'GET' || !(url.startsWith(self.registration.scope) || url.startsWith(SDK))) return;
   // Erst Netz (damit Updates ankommen), nach 3 Sekunden ohne Antwort der gespeicherte Stand
-  const net = fetch(e.request).then(r => {
+  const fresh = e.request.mode === 'navigate' || /index\.html|\/$/.test(new URL(url).pathname);
+  const net = fetch(e.request, fresh ? { cache: 'no-cache' } : undefined).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
   });

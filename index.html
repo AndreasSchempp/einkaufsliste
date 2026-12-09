@@ -165,9 +165,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.20',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.21',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.21','09.12.2026',['Mengen mit Klammerzusatz werden richtig erkannt, z. B. „TK-Lachsfilets, 2 Stück (je ca. 125 g)“']],
   ['0.20','09.12.2026',['Nach Sprechen oder Foto erscheint das Erkannte als Knöpfe: einzeln antippen, „Alle hinzufügen“, „Bearbeiten“ oder „Abbrechen“']],
   ['0.19','09.12.2026',['Mehrere Listen: oben „＋ Liste“ antippen, Namen vergeben (z. B. Drogerie). Aktive Liste nochmal antippen = umbenennen oder löschen',
     '„Ganze Liste leeren“ unten in der Liste (mit Bestätigung und Rückgängig)']],
@@ -293,7 +294,7 @@ function toast(msg,undo){var t=$('toast');t.hidden=false;t.firstChild.textConten
 function order(){var o=(data.meta.settings&&data.meta.settings.order)||[];return o.concat(ORDER.filter(function(c){return o.indexOf(c)<0})).filter(function(c){return CATS[c]})}
 function norm(s){return String(s).trim().toLowerCase()}
 /* Mengen erkennen: "100 g Mehl", "Mehl, 100 g", "Kapern, 1 kleines Glas", "Kirschtomaten (ca. 250 g)", "2 EL Öl", "½ Bund Petersilie" */
-var NUM='(?:ca\\.?\\s*|etwa\\s*|circa\\s*|~\\s*)?(?:\\d+(?:[.,\\u0001]\\d+)?(?:\\s*\\/\\s*\\d+)?|[½¼¾⅓⅔⅛]|\\d+\\s*[½¼¾])(?:\\s*[-–]\\s*\\d+(?:[.,\\u0001]\\d+)?)?';
+var NUM='(?:je\\s+)?(?:ca\\.?\\s*|etwa\\s*|circa\\s*|~\\s*)?(?:\\d+(?:[.,\\u0001]\\d+)?(?:\\s*\\/\\s*\\d+)?|[½¼¾⅓⅔⅛]|\\d+\\s*[½¼¾])(?:\\s*[-–]\\s*\\d+(?:[.,\\u0001]\\d+)?)?';
 var UNIT='(?:x|×|g|gr|kg|mg|ml|cl|dl|l|liter|gramm|kilo|kilogramm|stk\\.?|stück|pkg\\.?|pck\\.?|packung(?:en)?|päckchen|dosen?|flaschen?|gläser|glas|bund|bünde|el|tl|essl(?:öffel)?|teel(?:öffel)?|prisen?|msp\\.?|zehen?|becher|tüten?|beutel|stangen?|köpfe|kopf|scheiben?|blatt|blätter|zweige?|knollen?|handvoll|netz|schalen?|tafeln?|rollen?|würfel|kugeln?|riegel|portionen?)';
 var ADJ='(?:kleine?[snmr]?|große?[snmr]?|mittelgroße?[snmr]?|mittlere?[snmr]?|ganze?[snmr]?|halbe?[snmr]?)';
 var QTY=NUM+'(?:\\s*(?:'+ADJ+'\\s+)?'+UNIT+'(?![A-Za-zÄÖÜäöüß]))?';
@@ -304,6 +305,11 @@ function tidyQ(q){return q.replace(/\s+/g,' ').replace(/^(ca|circa|etwa)\.?\s*/i
 function parseLine(l){
   l=l.replace(/^\s*(?:\[[ xX]?\]|[-*•·–☐☑✓✔▪◦●○]|\d+[.)](?=\s))\s*/,'').replace(/\s+/g,' ').trim();
   if(!l||/:$/.test(l))return [];
+  /* Klammer am Ende mit Zahl, z. B. "TK-Lachsfilets, 2 Stück (je ca. 125 g)": als Mengenzusatz behandeln */
+  var px=l.match(/^(.*\S)\s*\(([^()]*\d[^()]*)\)$/);
+  if(px&&/[A-Za-zÄÖÜäöüß]/.test(px[1].replace(/\d+|ca\.?|je|g|kg|ml|l|stück|stk/gi,''))){
+    return parseLine(px[1]).map(function(p,k){var x=tidyQ(px[2]);return {name:p.name,qty:k?p.qty:(p.qty?p.qty+' ('+x+')':x)}});
+  }
   var par=l.match(/^(.+?)\s*\(([^()]*\d[^()]*)\)\s*$/);           /* Kirschtomaten (ca. 250 g) */
   if(par&&QTYONLY.test(par[2].trim()))return [{name:par[1].trim(),qty:tidyQ(par[2])}];
   if(l.indexOf(',')>=0){

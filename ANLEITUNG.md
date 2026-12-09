@@ -1,4 +1,4 @@
-# Einkaufsliste – Einrichtung (Beta 0.11)
+# Einkaufsliste – Einrichtung (Beta 0.12)
 
 Dauer ca. 20 Minuten, am besten am Computer.
 

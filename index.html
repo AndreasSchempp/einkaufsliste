@@ -32,16 +32,16 @@ input,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.add{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px;gap:8px;align-items:start}
-.add.mic{grid-template-columns:minmax(0,1fr) 48px 48px 48px;gap:6px}
-#micBtn{padding:0;font-size:1.25rem}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;align-items:start}
+.tools{display:flex;gap:8px;margin-top:8px}
+.tool{flex:1 1 0;min-width:0;min-height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#micBtn[aria-pressed="true"]{color:#fff}
 #micBtn[aria-pressed="true"]{background:#b3261e;border-color:#b3261e;animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.6}}
 @media (prefers-reduced-motion:reduce){#micBtn[aria-pressed="true"]{animation:none}}
 .new{font-size:.66rem;font-weight:800;letter-spacing:.05em;color:#fff;background:var(--b);border-radius:4px;padding:1px 5px;margin-left:8px;vertical-align:2px}
 #items .sw .item.isnew{box-shadow:inset 4px 0 0 var(--b)}
 #addName{resize:none;max-height:40vh}
-#moreBtn{padding:0;font-size:1.3rem}
 #moreBtn[aria-expanded="true"]{background:var(--acc);border-color:var(--acc);color:var(--accfg)}
 .qrow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:start}
 .add .btn{font-size:1.5rem;padding:0}
@@ -118,10 +118,13 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <section id="vList" hidden>
 <form class="add" id="addForm" autocomplete="off">
 <textarea id="addName" rows="1" placeholder="Was fehlt?" aria-label="Artikel" enterkeyhint="done"></textarea>
-<button type="button" class="btn" id="micBtn" aria-label="Spracheingabe" aria-pressed="false" hidden>🎤</button>
-<button type="button" class="btn" id="moreBtn" aria-expanded="false" aria-controls="addMore" aria-label="Menge, Einheit, Gruppe, Foto">⋯</button>
 <button class="btn p" aria-label="Hinzufügen">+</button>
 </form>
+<div class="tools" role="group" aria-label="Weitere Eingabearten">
+<button type="button" class="btn tool" id="micBtn" aria-pressed="false" hidden><span aria-hidden="true">🎤</span><span id="micTxt">Sprechen</span></button>
+<button type="button" class="btn tool" id="camBtn"><span aria-hidden="true">📷</span>Foto</button>
+<button type="button" class="btn tool" id="moreBtn" aria-expanded="false" aria-controls="addMore"><span aria-hidden="true">⚖️</span>Menge/Gruppe</button>
+</div>
 <div class="card" id="addMore" hidden style="margin-top:8px"></div>
 <p class="hint" id="ocrInfo" role="status" hidden style="margin-top:8px"></p>
 <input type="file" id="camFile" accept="image/*" hidden>
@@ -152,9 +155,13 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.11',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.12',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.12','09.12.2026',['Eingabe aufgeräumt: beschriftete Knöpfe „Sprechen“, „Foto“ und „Menge/Gruppe“ unter dem Eingabefeld',
+    '„Menge/Gruppe“ hat einen Knopf „✕ Schließen“',
+    'Spracheingabe zuverlässiger auf Android (Gesagtes wird auch ohne Endsignal übernommen)',
+    '„Oft“-Leiste entfernt (Vorschläge beim Tippen bleiben)']],
   ['0.11','09.12.2026',['Mengen werden besser erkannt, auch aus Rezepten: „Frischkäse, 100 g“, „Kapern, 1 kleines Glas“, „Kirschtomaten, ca. 250 g“, „2 EL Olivenöl“, „½ Bund Petersilie“, „Tomaten (ca. 250 g)“']],
   ['0.10','09.12.2026',['Neu markiert: Was die/der andere seit deinem letzten Öffnen eingetragen hat, trägt ein „NEU“',
     'Gruppe lernen: Ändert ihr die Gruppe eines Artikels, kommt er künftig automatisch dorthin',
@@ -394,13 +401,7 @@ function render(){
 function suggest(){
   var q=norm($('addName').value),box=$('sugg'),seen={},hits=[],H=histList(),cnt={};
   H.forEach(function(x){cnt[canon(x.name)]=x.n||0});
-  if(!q){
-    hits=H.filter(function(x){return x.c28>=2&&!isOpen(x.name)})
-      .sort(function(a,b){return (b.c28-a.c28)||(b.last-a.last)}).slice(0,8);
-    box.hidden=!hits.length;
-    box.replaceChildren.apply(box,hits.length?[el('span',{'class':'lbl',style:'align-self:center',text:'Oft:'})].concat(hits.map(chipFor)):[]);
-    return;
-  }
+  if(!q){box.hidden=true;box.replaceChildren();return}
   Object.values(data.favs).concat(H,Object.values(data.items)).forEach(function(x){
     var k=canon(x.name);if(seen[k]||norm(x.name)===q||norm(x.name).indexOf(q)<0)return;seen[k]=1;
     if(!isOpen(x.name))hits.push(x);
@@ -583,7 +584,8 @@ function buildMore(){
   var box=$('addMore');addQ=qtyFields('');
   var cats={};order().forEach(function(c){cats[c]=CATS[c][0]});
   addCat=picker('Gruppe',cats,'',true);
-  box.replaceChildren(el('button',{type:'button','class':'btn',text:'📷 Zettel fotografieren (Test)',onclick:openCamera}),
+  box.replaceChildren(el('div',{'class':'row',style:'justify-content:space-between'},[el('strong',{text:'Menge & Gruppe für den nächsten Artikel'}),
+      el('button',{type:'button','class':'btn',style:'min-height:36px',text:'✕ Schließen','aria-label':'Menge und Gruppe schließen',onclick:function(){addQ=null;moreOpen(false)}})]),
     el('span',{'class':'lbl',text:'Menge und Einheit (optional)'}),addQ.box,
     el('span',{'class':'lbl',text:'Gruppe (sonst automatisch)'}),addCat);
 }
@@ -714,19 +716,20 @@ function speechToList(t){
   });
   return out.join('\n');
 }
-function micState(on){$('micBtn').setAttribute('aria-pressed',String(on))}
+function micState(on){$('micBtn').setAttribute('aria-pressed',String(on));$('micTxt').textContent=on?'Stopp':'Sprechen'}
 function listen(){
   if(rec){rec.stop();return}
   try{rec=new SR()}catch(e){ocrInfo('Spracheingabe ist hier nicht verfügbar.');return}
   rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  var finalT='';micState(true);ocrInfo('🎤 Ich höre … z. B. „Milch, zwei Gurken und Brot“');
-  rec.onresult=function(e){var it='';for(var j=e.resultIndex;j<e.results.length;j++){if(e.results[j].isFinal)finalT+=e.results[j][0].transcript+' ';else it+=e.results[j][0].transcript}ocrInfo('🎤 '+(finalT+it).trim())};
+  var finalT='',latest='';micState(true);ocrInfo('🎤 Ich höre … z. B. „Milch, zwei Gurken und Brot“');
+  rec.onresult=function(e){var it='';for(var j=e.resultIndex;j<e.results.length;j++){if(e.results[j].isFinal){var ft=e.results[j][0].transcript.trim();if(finalT&&ft.toLowerCase().indexOf(finalT.trim().toLowerCase())===0)finalT=ft+' ';else finalT+=ft+' '}else it+=e.results[j][0].transcript}latest=(finalT+it).trim();ocrInfo('🎤 '+latest)};
   rec.onerror=function(e){ocrInfo(e.error==='not-allowed'||e.error==='service-not-allowed'?'Mikrofon nicht erlaubt. In Chrome: Schloss-Symbol → Berechtigungen → Mikrofon.':e.error==='no-speech'?'Nichts gehört – nochmal versuchen.':'Spracheingabe nicht möglich ('+e.error+').')};
-  rec.onend=function(){rec=null;micState(false);var list=speechToList(finalT);
+  rec.onend=function(){rec=null;micState(false);var heard=(finalT.trim()||latest);var list=speechToList(heard);if(!list&&!/nicht|Nichts/.test($('ocrInfo').textContent))ocrInfo('Nichts verstanden – nochmal auf „Sprechen“ tippen.');
     if(list){var t=$('addName');t.value=(t.value.trim()?t.value.trim()+'\n':'')+list;grow();suggest();ocrInfo('Bitte prüfen, dann auf + tippen.')}};
   try{rec.start()}catch(e){rec=null;micState(false)}
 }
-if(SR){$('micBtn').hidden=false;$('addForm').classList.add('mic');$('micBtn').addEventListener('click',listen)}
+if(SR){$('micBtn').hidden=false;$('micBtn').addEventListener('click',listen)}
+$('camBtn').addEventListener('click',openCamera);
 
 /* ---------- Bildschirm bleibt an ---------- */
 var wl=null,wakeOn=ls('wake')!==false;
@@ -823,7 +826,7 @@ function boot(created){
 
 $('addForm').addEventListener('submit',function(e){e.preventDefault();var t=$('addName').value;$('addName').value='';ocrInfo('');grow();var opt=null;if(addQ&&!$('addMore').hidden){opt={qty:addQ.get(),cat:addCat.value};addQ.reset();buildMore();moreOpen(false)}addText(t,opt);suggest();$('addName').focus()});
 $('addName').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('addForm').requestSubmit()}});
-$('addName').addEventListener('input',function(){grow();suggest()});
+$('addName').addEventListener('input',function(){grow();suggest();if(!this.value.trim())ocrInfo('')});
 $('moreBtn').addEventListener('click',function(){moreOpen($('addMore').hidden)});
 $('camFile').addEventListener('change',function(){var f=this.files[0];this.value='';if(f)readPhoto(f)});
 [].forEach.call($('nav').children,function(b){b.addEventListener('click',function(){show(b.dataset.v)})});

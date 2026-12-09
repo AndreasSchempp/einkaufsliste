@@ -157,9 +157,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.13',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.14',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.14','09.12.2026',['„Häufig gekauft“ lässt sich zurücksetzen (Immer wieder → ganz unten, mit Rückgängig)']],
   ['0.13','09.12.2026',['Gruppe tritt in den Hintergrund: Knopf heißt nur noch „Menge“, die Gruppe ist eingeklappt („Gruppe festlegen“ bzw. „Gruppe: … · ändern“)']],
   ['0.12','09.12.2026',['Eingabe aufgeräumt: beschriftete Knöpfe „Sprechen“, „Foto“ und „Menge/Gruppe“ unter dem Eingabefeld',
     '„Menge/Gruppe“ hat einen Knopf „✕ Schließen“',
@@ -535,6 +536,15 @@ function renderFavs(){
         el('span',{'class':'meta',text:on?'✓ steht auf der Liste':info})]),
       el('button',{type:'button','class':'star','aria-label':'Immer wieder: '+x.name,'aria-pressed':String(fav),text:fav?'★':'☆',onclick:function(){toggleFav(x)}})]);
   })):el('div',{'class':'empty',text:'Abgehakte Artikel erscheinen hier.'}));
+  if(hl.length){
+    var armed=false,rb=el('button',{type:'button','class':'btn d wide',style:'margin-top:12px',text:'Häufig gekauft zurücksetzen',onclick:function(){
+      if(!armed){armed=true;rb.textContent='Wirklich? Gilt für alle – nochmal tippen';setTimeout(function(){if(armed){armed=false;rb.textContent='Häufig gekauft zurücksetzen'}},4000);return}
+      armed=false;var old=JSON.parse(JSON.stringify(data.meta.hist||{h:{}}));
+      store.set('meta','hist',{h:{}});
+      toast('Häufig gekauft zurückgesetzt',function(){store.set('meta','hist',old)});
+    }});
+    rc.appendChild(rb);
+  }
 }
 function picker(title,map,val,optional){
   var wrap=el('div',{'class':'chips wrap',role:'group','aria-label':title});wrap.value=val;

@@ -33,6 +33,8 @@ input,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .add{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:8px;align-items:start}
+.grp summary{cursor:pointer;color:var(--muted);font-size:.88rem;padding:6px 0}
+.grp[open] summary{margin-bottom:6px}
 .tools{display:flex;gap:8px;margin-top:8px}
 .tool{flex:1 1 0;min-width:0;min-height:42px;padding:0 6px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #micBtn[aria-pressed="true"]{color:#fff}
@@ -123,7 +125,7 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <div class="tools" role="group" aria-label="Weitere Eingabearten">
 <button type="button" class="btn tool" id="micBtn" aria-pressed="false" hidden><span aria-hidden="true">🎤</span><span id="micTxt">Sprechen</span></button>
 <button type="button" class="btn tool" id="camBtn"><span aria-hidden="true">📷</span>Foto</button>
-<button type="button" class="btn tool" id="moreBtn" aria-expanded="false" aria-controls="addMore"><span aria-hidden="true">⚖️</span>Menge/Gruppe</button>
+<button type="button" class="btn tool" id="moreBtn" aria-expanded="false" aria-controls="addMore"><span aria-hidden="true">⚖️</span>Menge</button>
 </div>
 <div class="card" id="addMore" hidden style="margin-top:8px"></div>
 <p class="hint" id="ocrInfo" role="status" hidden style="margin-top:8px"></p>
@@ -155,9 +157,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='0.12',VERSION='Beta '+VNUM+' (09.12.2026)';
+var VNUM='0.13',VERSION='Beta '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['0.13','09.12.2026',['Gruppe tritt in den Hintergrund: Knopf heißt nur noch „Menge“, die Gruppe ist eingeklappt („Gruppe festlegen“ bzw. „Gruppe: … · ändern“)']],
   ['0.12','09.12.2026',['Eingabe aufgeräumt: beschriftete Knöpfe „Sprechen“, „Foto“ und „Menge/Gruppe“ unter dem Eingabefeld',
     '„Menge/Gruppe“ hat einen Knopf „✕ Schließen“',
     'Spracheingabe zuverlässiger auf Android (Gesagtes wird auch ohne Endsignal übernommen)',
@@ -554,7 +557,7 @@ function editItem(id){
       if(f)store.set('favs',f,{name:n,qty:o.qty,cat:o.cat});
       d.close();
     }},[
-    L('Artikel',name),el('span',{'class':'lbl',text:'Menge und Einheit (optional)'}),qf.box,L('Notiz',note),el('span',{'class':'lbl',text:'Gruppe'}),cat,
+    L('Artikel',name),el('span',{'class':'lbl',text:'Menge und Einheit (optional)'}),qf.box,L('Notiz',note),el('details',{'class':'grp'},[el('summary',{text:'Gruppe: '+(CATS[i.cat]||CATS.sonst)[0]+' · ändern'}),cat]),
     el('p',{'class':'hint',text:'Eingetragen von '+i.by+' am '+new Date(i.at).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}),
     el('button',{'class':'btn p',text:'Speichern'}),
     el('div',{'class':'row',style:'justify-content:space-between'},[
@@ -584,10 +587,10 @@ function buildMore(){
   var box=$('addMore');addQ=qtyFields('');
   var cats={};order().forEach(function(c){cats[c]=CATS[c][0]});
   addCat=picker('Gruppe',cats,'',true);
-  box.replaceChildren(el('div',{'class':'row',style:'justify-content:space-between'},[el('strong',{text:'Menge & Gruppe für den nächsten Artikel'}),
-      el('button',{type:'button','class':'btn',style:'min-height:36px',text:'✕ Schließen','aria-label':'Menge und Gruppe schließen',onclick:function(){addQ=null;moreOpen(false)}})]),
+  box.replaceChildren(el('div',{'class':'row',style:'justify-content:space-between'},[el('strong',{text:'Menge für den nächsten Artikel'}),
+      el('button',{type:'button','class':'btn',style:'min-height:36px',text:'✕ Schließen','aria-label':'Menge schließen',onclick:function(){addQ=null;moreOpen(false)}})]),
     el('span',{'class':'lbl',text:'Menge und Einheit (optional)'}),addQ.box,
-    el('span',{'class':'lbl',text:'Gruppe (sonst automatisch)'}),addCat);
+    el('details',{'class':'grp'},[el('summary',{text:'Gruppe festlegen (sonst automatisch)'}),addCat]));
 }
 function moreOpen(on){$('addMore').hidden=!on;$('moreBtn').setAttribute('aria-expanded',String(on));if(on&&!addQ)buildMore()}
 

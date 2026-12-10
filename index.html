@@ -187,9 +187,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='1.3',VERSION='Version '+VNUM+' (09.12.2026)';
+var VNUM='1.31',VERSION='Version '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['1.31','10.12.2026',['Liste löschen: nur noch eine Bestätigung, kein Rückgängig mehr']],
   ['1.3','10.12.2026',['Einzahl/Mehrzahl: Artikel erscheinen in der üblichen Form (Tomaten, Eier, aber Zitrone, Gurke)',
     'Mit Stückzahl passt sich die Form an: „1 Zitrone“, „3 Zitronen“, „1 Tomate“, „4 Tomaten“',
     'Ändert ihr die Form beim Bearbeiten (z. B. Zitronen → Zitrone), merkt sich die App das für euch beide']],
@@ -634,11 +635,10 @@ function listDialog(id,toDelete){
     var del=el('button',{type:'button','class':'btn d',text:'Liste löschen'+(cnt?' (mit '+cnt+' Artikeln)':''),onclick:function(){
       if(!armed){armed=true;del.textContent='Wirklich löschen? Nochmal tippen';return}
       var oldItems=Object.keys(data.items).filter(function(k){return listOf(data.items[k])===id}).map(function(k){return [k,data.items[k]]}),oldL=JSON.parse(JSON.stringify(data.meta.lists||{}));
-      saveUndo({kind:'list',list:id,lists:oldL,items:oldItems,label:'Liste „'+L[id].name+'“ gelöscht'});
       oldItems.forEach(function(p){store.remove('items',p[0])});
       var nl=Object.assign({},data.meta.lists||{});delete nl[id];store.set('meta','lists',nl);
       cur=MAIN;ls('curList',cur);d.close();render();
-      toast('Liste „'+L[id].name+'“ gelöscht',function(){store.set('meta','lists',oldL);oldItems.forEach(function(p){store.set('items',p[0],p[1])})});
+      toast('Liste „'+L[id].name+'“ gelöscht');
     }});
     kids.push(del);
     if(toDelete){armed=true;del.textContent='Wirklich löschen'+(cnt?' (mit '+cnt+' Artikeln)':'')+'? Nochmal tippen'}
@@ -957,7 +957,8 @@ function openCamera(){
 
 /* ---------- Version, Updates, Was ist neu ---------- */
 $('ver').textContent='v'+VNUM;
-function cmpV(a,b){a=String(a).split('.').map(Number);b=String(b).split('.').map(Number);for(var i=0;i<Math.max(a.length,b.length);i++){var d=(a[i]||0)-(b[i]||0);if(d)return d}return 0}
+function cmpV(a,b){var x=String(a).split('.'),y=String(b).split('.');if(+x[0]!==+y[0])return +x[0]-(+y[0]);if(+x[0]===0)return (+x[1]||0)-(+y[1]||0); /* 0.x-Betas: ganze Schritte */
+  return parseFloat('0.'+(x[1]||'0'))-parseFloat('0.'+(y[1]||'0'))}
 var newV=null;
 function checkUpdate(manual){
   if(PREVIEW||!/^https?:/.test(location.protocol)){if(manual)toast('Update-Prüfung nur in der installierten App.');return}

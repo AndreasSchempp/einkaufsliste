@@ -187,9 +187,12 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='1.2',VERSION='Version '+VNUM+' (09.12.2026)';
+var VNUM='1.3',VERSION='Version '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['1.3','10.12.2026',['Einzahl/Mehrzahl: Artikel erscheinen in der üblichen Form (Tomaten, Eier, aber Zitrone, Gurke)',
+    'Mit Stückzahl passt sich die Form an: „1 Zitrone“, „3 Zitronen“, „1 Tomate“, „4 Tomaten“',
+    'Ändert ihr die Form beim Bearbeiten (z. B. Zitronen → Zitrone), merkt sich die App das für euch beide']],
   ['1.2','10.12.2026',['Foto: Nach dem Aufnehmen einen Rahmen um den relevanten Teil ziehen (z. B. nur die Zutaten) – oder „Ganzes Bild“',
     'Rezepte: Steht „Zutaten“ bzw. „Ingredients“ im Text, wird automatisch nur dieser Abschnitt übernommen (auch beim Einfügen)',
     'Englisch: Texterkennung liest Deutsch und Englisch; englische Zutaten und Einheiten werden übersetzt (cups → Tassen, tbsp → EL, oz/lb → g, onion → Zwiebel …)',
@@ -374,7 +377,7 @@ function parseList(text){
   return text.replace(/(\d),(\d)/g,'$1\u0001$2').split(/[\n;]/).filter(function(l){return !NOISE.test(l)}).reduce(function(r,l){
     return r.concat(parseLine(l));
   },[]).map(function(p){var o={name:p.name.replace(/\u0001/g,','),qty:p.qty.replace(/\u0001/g,',')};if(eng){var t=trEN(o);if(t.name!==o.name||t.qty!==o.qty){t.tr=true;return t}}return o})
-  .filter(function(p){return p.name&&/[A-Za-zÄÖÜäöüß]/.test(p.name)});
+  .map(function(p){p.name=naturalName(p.name,p.qty);return p}).filter(function(p){return p.name&&/[A-Za-zÄÖÜäöüß]/.test(p.name)});
 }
 /* ---------- Englisch → Deutsch (Wörterbuch, läuft offline) ---------- */
 var EN={};('onion=Zwiebel;onions=Zwiebeln;red onion=rote Zwiebel;red onions=rote Zwiebeln;garlic=Knoblauch;tomato=Tomate;tomatoes=Tomaten;cherry tomatoes=Kirschtomaten;'+
@@ -440,7 +443,7 @@ function addText(text,opt){
 }
 function grow(){var t=$('addName');t.style.height='auto';if(t.value)t.style.height=(t.scrollHeight+2)+'px'}
 function addItem(name,extra){
-  name=name.trim().slice(0,80);if(!name)return;
+  name=naturalName(name.trim().slice(0,80),extra&&extra.qty);if(!name)return;
   var dup=curItems().filter(function(i){return same(data.items[i].name,name)})[0];
   if(dup){
     var d=data.items[dup];
@@ -459,6 +462,44 @@ function toggleFav(i){
   var f=favByName(i.name);
   if(f){store.remove('favs',f);toast('Nicht mehr bei „Immer wieder“')}
   else{store.set('favs',rid(12),{name:i.name,qty:i.qty||'',cat:CATS[i.cat]?i.cat:catFor(i.name),owner:me});toast('★ Bei „Immer wieder“ gemerkt')}
+}
+/* ---------- Einzahl/Mehrzahl: übliche Form, passend zur Menge, gelernt ---------- */
+var FORMS={};
+('Tomate/Tomaten/p;Kirschtomate/Kirschtomaten/p;Kartoffel/Kartoffeln/p;Süßkartoffel/Süßkartoffeln/p;Zwiebel/Zwiebeln/p;Karotte/Karotten/p;Möhre/Möhren/p;'+
+'Banane/Bananen/p;Apfel/Äpfel/p;Birne/Birnen/p;Orange/Orangen/p;Mandarine/Mandarinen/p;Clementine/Clementinen/p;Kiwi/Kiwis/p;Pflaume/Pflaumen/p;Nektarine/Nektarinen/p;'+
+'Pfirsich/Pfirsiche/p;Erdbeere/Erdbeeren/p;Himbeere/Himbeeren/p;Heidelbeere/Heidelbeeren/p;Traube/Trauben/p;Kirsche/Kirschen/p;Aprikose/Aprikosen/p;Dattel/Datteln/p;'+
+'Feige/Feigen/p;Limette/Limetten/p;Champignon/Champignons/p;Pilz/Pilze/p;Frühlingszwiebel/Frühlingszwiebeln/p;Schalotte/Schalotten/p;Ei/Eier/p;Nudel/Nudeln/p;'+
+'Semmel/Semmeln/p;Breze/Brezen/p;Brezn/Brezn/p;Brezel/Brezeln/p;Croissant/Croissants/p;Weißwurst/Weißwürste/p;Bohne/Bohnen/p;Erbse/Erbsen/p;Linse/Linsen/p;'+
+'Kichererbse/Kichererbsen/p;Olive/Oliven/p;Kaper/Kapern/p;Nuss/Nüsse/p;Mandel/Mandeln/p;Walnuss/Walnüsse/p;Haselnuss/Haselnüsse/p;Erdnuss/Erdnüsse/p;Rosine/Rosinen/p;'+
+'Keks/Kekse/p;Chip/Chips/p;Haferflocke/Haferflocken/p;Serviette/Servietten/p;Batterie/Batterien/p;Kerze/Kerzen/p;Taschentuch/Taschentücher/p;Garnele/Garnelen/p;'+
+'Muschel/Muscheln/p;Frikadelle/Frikadellen/p;Tortilla/Tortillas/p;Wrap/Wraps/p;Gewürzgurke/Gewürzgurken/p;Essiggurke/Essiggurken/p;Knoblauchzehe/Knoblauchzehen/p;'+
+'Lachsfilet/Lachsfilets/p;Würstchen/Würstchen/p;Brötchen/Brötchen/p;Radieschen/Radieschen/p;Gummibärchen/Gummibärchen/p;'+
+'Zitrone/Zitronen/s;Gurke/Gurken/s;Avocado/Avocados/s;Aubergine/Auberginen/s;Mango/Mangos/s;Melone/Melonen/s;Wassermelone/Wassermelonen/s;Kürbis/Kürbisse/s;'+
+'Salat/Salate/s;Salatgurke/Salatgurken/s;Kohlrabi/Kohlrabis/s;Brot/Brote/s;Baguette/Baguettes/s;Pizza/Pizzen/s;Steak/Steaks/s;'+
+'Küchenrolle/Küchenrollen/s;Granatapfel/Granatäpfel/s;Grapefruit/Grapefruits/s;Lauchstange/Lauchstangen/s;Chilischote/Chilischoten/s;'+
+'Hähnchenbrust/Hähnchenbrüste/s;Hähnchenschenkel/Hähnchenschenkel/s;Schnitzel/Schnitzel/s;Kuchen/Kuchen/s;Torte/Torten/s;Tafel Schokolade/Tafeln Schokolade/s').split(';').forEach(function(x){
+  var p=x.split('/'),e={s:p[0],p:p[1],pref:p[2]};FORMS[canon(p[0])]=e;FORMS[canon(p[1])]=e;FORMS[norm(p[0])]=e;FORMS[norm(p[1])]=e;
+});
+function formEntry(w){return FORMS[norm(w)]||FORMS[canon(w)]||null}
+function countOf(q){
+  q=String(q||'').trim();if(!q)return null;
+  var m=q.match(/^(?:ca\.\s*)?(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:x|×|stk\.?|stück)?$/i);if(m)return +(m[2]||m[1]);
+  if(/^(?:1\/\d|½|¼|¾)$/.test(q))return 1;
+  return null; /* g, Packung, Dose … -> übliche Form */
+}
+function naturalName(name,qty){
+  var n=String(name).trim(),pre='',w=n,h=n.lastIndexOf('-');
+  if(h>0&&h<n.length-1){pre=n.slice(0,h+1);w=n.slice(h+1)}           /* Bio-Zitrone */
+  if(/\s/.test(w))return n;                                           /* mehrere Wörter: so lassen */
+  var e=formEntry(w);if(!e)return n;
+  var learned=(data.meta.forms||{})[hkey(canon(e.s))],c=countOf(qty);
+  var want=c!==null?(c===1?'s':'p'):(learned||e.pref);
+  return pre+(want==='s'?e.s:e.p);
+}
+function learnForm(name){
+  var w=String(name).trim(),h=w.lastIndexOf('-');if(h>0)w=w.slice(h+1);var e=formEntry(w);if(!e||/\s/.test(w))return;
+  var f=norm(w)===norm(e.s)?'s':norm(w)===norm(e.p)?'p':null;if(!f)return;
+  if(((data.meta.forms||{})[hkey(canon(e.s))]||e.pref)!==f)store.meta('forms',hkey(canon(e.s)),f);
 }
 function catFor(name){var m=data.meta.cats||{},k=hkey(canon(name));return CATS[m[k]]?m[k]:guess(name).c}
 function learnCat(name,cat){if(!CATS[cat])return;var m=data.meta.cats||{},k=hkey(canon(name));if(m[k]===cat)return;if(!m[k]&&guess(name).c===cat)return;store.meta('cats',k,cat)}
@@ -650,7 +691,7 @@ function fuzzy(q,name){
   return best<=lim?best:9;
 }
 var DICT=null;
-function dict(){if(!DICT){DICT=[];WORDS.forEach(function(g){g.w.forEach(function(w){if(w.length>=4&&w.indexOf(' ')<0)DICT.push({name:w.charAt(0).toUpperCase()+w.slice(1),cat:g.c})})})}return DICT}
+function dict(){if(!DICT){DICT=[];var seenD={};WORDS.forEach(function(g){g.w.forEach(function(w){if(w.length>=4&&w.indexOf(' ')<0){var nm=naturalName(w.charAt(0).toUpperCase()+w.slice(1),'');if(!seenD[nm]){seenD[nm]=1;DICT.push({name:nm,cat:g.c})}}})})}return DICT}
 function chipFor(x){
   return el('button',{type:'button','class':'chip',text:x.name,onclick:function(){
     $('addName').value='';addItem(x.name,{cat:x.cat,qty:x.qty||''});grow();suggest()}});
@@ -774,6 +815,7 @@ function editItem(id){
   d.replaceChildren(el('form',{onsubmit:function(e){
       e.preventDefault();var n=name.value.trim();if(!n)return;
       var o={name:n,qty:qf.get(),note:note.value.trim(),cat:cat.value};
+      if(n!==i.name)learnForm(n);else if(o.qty!==(i.qty||''))o.name=naturalName(n,o.qty);
       store.update('items',id,o);
       if(o.cat!==i.cat){learnCat(n,o.cat);toast('Gruppe gemerkt: „'+n+'“ kommt künftig zu '+CATS[o.cat][0])}
       var f=favByName(i.name);
@@ -1138,7 +1180,7 @@ function invite(){
 addEventListener('hashchange',function(){invite();boot()});
 invite();boot();
 if('serviceWorker' in navigator&&!PREVIEW)navigator.serviceWorker.register('sw.js').catch(function(){});
-window.__guess=guess;window.__speech=speechToList;window.__fuzzy=fuzzy;window.__canon=canon;window.__parse=parseList;
+window.__guess=guess;window.__nat=naturalName;window.__speech=speechToList;window.__fuzzy=fuzzy;window.__canon=canon;window.__parse=parseList;
 })();
 </script>
 </body>

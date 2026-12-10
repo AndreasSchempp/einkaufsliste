@@ -187,9 +187,13 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='1.1',VERSION='Version '+VNUM+' (09.12.2026)';
+var VNUM='1.2',VERSION='Version '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['1.2','10.12.2026',['Foto: Nach dem Aufnehmen einen Rahmen um den relevanten Teil ziehen (z. B. nur die Zutaten) – oder „Ganzes Bild“',
+    'Rezepte: Steht „Zutaten“ bzw. „Ingredients“ im Text, wird automatisch nur dieser Abschnitt übernommen (auch beim Einfügen)',
+    'Englisch: Texterkennung liest Deutsch und Englisch; englische Zutaten und Einheiten werden übersetzt (cups → Tassen, tbsp → EL, oz/lb → g, onion → Zwiebel …)',
+    'Zusätze wie „, fein gehackt“ oder „, chopped“ werden weggelassen']],
   ['1.1','10.12.2026',['Eingabe neu geordnet: „Menge“ sitzt direkt neben dem Eingabefeld, darunter „oder 🎤 Sprechen · 📷 Foto“','Vorschläge erscheinen direkt unter dem Eingabefeld']],
   ['1.0','09.12.2026',['Version 1.0 – fertig für den Alltag',
     '„Menge“ ist jetzt eine kompakte Zeile, Schließen als kleines ✕',
@@ -326,13 +330,14 @@ function toast(msg,undo){var t=$('toast');t.hidden=false;t.firstChild.textConten
 function order(){var o=(data.meta.settings&&data.meta.settings.order)||[];return o.concat(ORDER.filter(function(c){return o.indexOf(c)<0})).filter(function(c){return CATS[c]})}
 function norm(s){return String(s).trim().toLowerCase()}
 /* Mengen erkennen: "100 g Mehl", "Mehl, 100 g", "Kapern, 1 kleines Glas", "Kirschtomaten (ca. 250 g)", "2 EL Öl", "½ Bund Petersilie" */
-var NUM='(?:je\\s+)?(?:ca\\.?\\s*|etwa\\s*|circa\\s*|~\\s*)?(?:\\d+(?:[.,\\u0001]\\d+)?(?:\\s*\\/\\s*\\d+)?|[½¼¾⅓⅔⅛]|\\d+\\s*[½¼¾])(?:\\s*[-–]\\s*\\d+(?:[.,\\u0001]\\d+)?)?';
-var UNIT='(?:x|×|g|gr|kg|mg|ml|cl|dl|l|liter|gramm|kilo|kilogramm|stk\\.?|stück|pkg\\.?|pck\\.?|packung(?:en)?|päckchen|dosen?|flaschen?|gläser|glas|bund|bünde|el|tl|essl(?:öffel)?|teel(?:öffel)?|prisen?|msp\\.?|zehen?|becher|tüten?|beutel|stangen?|köpfe|kopf|scheiben?|blatt|blätter|zweige?|knollen?|handvoll|netz|schalen?|tafeln?|rollen?|würfel|kugeln?|riegel|portionen?)';
-var ADJ='(?:kleine?[snmr]?|große?[snmr]?|mittelgroße?[snmr]?|mittlere?[snmr]?|ganze?[snmr]?|halbe?[snmr]?)';
+var NUM='(?:je\\s+)?(?:ca\\.?\\s*|etwa\\s*|circa\\s*|~\\s*)?(?:\\d+\\s+\\d+\\s*\\/\\s*\\d+|\\d+(?:[.,\\u0001]\\d+)?(?:\\s*\\/\\s*\\d+)?|[½¼¾⅓⅔⅛]|\\d+\\s*[½¼¾])(?:\\s*[-–]\\s*\\d+(?:[.,\\u0001]\\d+)?)?';
+var UNIT='(?:cups?|tbsp|tbs|tablespoons?|tsp|teaspoons?|oz|ounces?|lbs?|pounds?|cloves?|cans?|pinch(?:es)?|bunch(?:es)?|slices?|packages?|packs?|sticks?|heads?|stalks?|sprigs?|handfuls?|x|×|g|gr|kg|mg|ml|cl|dl|l|liter|gramm|kilo|kilogramm|stk\\.?|stück|pkg\\.?|pck\\.?|packung(?:en)?|päckchen|dosen?|flaschen?|gläser|glas|bund|bünde|el|tl|essl(?:öffel)?|teel(?:öffel)?|prisen?|msp\\.?|zehen?|becher|tüten?|beutel|stangen?|köpfe|kopf|scheiben?|blatt|blätter|zweige?|knollen?|handvoll|netz|schalen?|tafeln?|rollen?|würfel|kugeln?|riegel|portionen?)';
+var ADJ='(?:large|small|medium|kleine?[snmr]?|große?[snmr]?|mittelgroße?[snmr]?|mittlere?[snmr]?|ganze?[snmr]?|halbe?[snmr]?)';
 var QTY=NUM+'(?:\\s*(?:'+ADJ+'\\s+)?'+UNIT+'(?![A-Za-zÄÖÜäöüß]))?';
 var QTYONLY=new RegExp('^'+NUM+'(?:\\s*(?:'+ADJ+'\\s+)?'+UNIT+'(?![A-Za-zÄÖÜäöüß]))?\\.?$','i');
 var LEAD=new RegExp('^('+QTY+')\\s+(.+)$','i');
 var TAIL=new RegExp('^(.+?)\\s+('+NUM+'\\s*(?:'+ADJ+'\\s+)?'+UNIT+'(?![A-Za-zÄÖÜäöüß])\\.?|\\d{1,2})$','i');
+var PREP=/^(?:(?:finely|roughly|thinly|freshly|coarsely|very|and|or|to|taste|chopped|diced|minced|sliced|grated|shredded|peeled|crushed|cubed|halved|quartered|drained|rinsed|softened|melted|beaten|divided|optional|room|temperature|at|for|garnish|serving|plus|more|extra|cut|into|pieces|fein|grob|gehackt|gewürfelt|geschnitten|gerieben|geschält|zerdrückt|halbiert|abgetropft|weich|geschmolzen|verquirlt|nach|geschmack|zum|garnieren|servieren|in|scheiben|würfeln|würfel|streifen|stücke|und|oder|etwas|frisch|gemahlen)\b[\s,.]*)+$/i;
 function tidyQ(q){return q.replace(/\s+/g,' ').replace(/^(ca|circa|etwa)\.?\s*/i,'ca. ').replace(/\.$/,'').trim()}
 function parseLine(l){
   l=l.replace(/^\s*(?:\[[ xX]?\]|[-*•·–☐☑✓✔▪◦●○]|\d+[.)](?=\s))\s*/,'').replace(/\s+/g,' ').trim();
@@ -346,6 +351,7 @@ function parseLine(l){
   if(par&&QTYONLY.test(par[2].trim()))return [{name:par[1].trim(),qty:tidyQ(par[2])}];
   if(l.indexOf(',')>=0){
     var c=l.split(','),a=c[0].trim(),b=c.slice(1).join(',').trim();
+    if(b&&PREP.test(b))return parseLine(a);                                                                                 /* 1 onion, finely chopped */
     if(c.length===2&&b&&QTYONLY.test(b))return parseLine(a).map(function(p){return {name:p.name,qty:p.qty||tidyQ(b)}}); /* Mehl, 100 g */
     if(c.length===2&&a&&QTYONLY.test(a))return [{name:b,qty:tidyQ(a)}];                                                     /* 100 g, Mehl */
     return c.reduce(function(r,x){return r.concat(parseLine(x))},[]);                                                       /* Salz, Pfeffer */
@@ -354,11 +360,74 @@ function parseLine(l){
   m=l.match(TAIL);if(m)return [{name:m[1].trim(),qty:tidyQ(m[2])}];
   return [{name:l,qty:''}];
 }
-function parseList(text){
-  return text.replace(/(\d),(\d)/g,'$1\u0001$2').split(/[\n;]/).reduce(function(r,l){
-    return r.concat(parseLine(l));
-  },[]).map(function(p){return {name:p.name.replace(/\u0001/g,','),qty:p.qty.replace(/\u0001/g,',')}}).filter(function(p){return p.name&&/[A-Za-zÄÖÜäöüß]/.test(p.name)});
+function section(text){
+  var L=String(text).split('\n'),st=-1,en=L.length,k;
+  for(k=0;k<L.length;k++)if(/^\s*(?:zutaten|ingredients|einkaufsliste|shopping list)\b/i.test(L[k])&&L[k].length<45){st=k;break}
+  if(st<0)return text;
+  for(k=st+1;k<L.length;k++)if(/^\s*(?:zubereitung|anleitung|so geht|schritte?\b|instructions|directions|method|preparation|steps|nährwerte|nutrition|tipps?\b|notes)/i.test(L[k])){en=k;break}
+  if(en===L.length&&st>=L.length/2)return text; /* Überschrift mitten in einer normalen Liste: nichts abschneiden */
+  return L.slice(st+1,en).join('\n');
 }
+var NOISE=/^\s*(?:serves|servings|yield|makes|prep|cook|total|für \d+|portionen|personen|zubereitungszeit|kochzeit|arbeitszeit|schwierigkeit)\b/i;
+function parseList(text){
+  text=section(text);var eng=isEnglish(text);
+  return text.replace(/(\d),(\d)/g,'$1\u0001$2').split(/[\n;]/).filter(function(l){return !NOISE.test(l)}).reduce(function(r,l){
+    return r.concat(parseLine(l));
+  },[]).map(function(p){var o={name:p.name.replace(/\u0001/g,','),qty:p.qty.replace(/\u0001/g,',')};if(eng){var t=trEN(o);if(t.name!==o.name||t.qty!==o.qty){t.tr=true;return t}}return o})
+  .filter(function(p){return p.name&&/[A-Za-zÄÖÜäöüß]/.test(p.name)});
+}
+/* ---------- Englisch → Deutsch (Wörterbuch, läuft offline) ---------- */
+var EN={};('onion=Zwiebel;onions=Zwiebeln;red onion=rote Zwiebel;red onions=rote Zwiebeln;garlic=Knoblauch;tomato=Tomate;tomatoes=Tomaten;cherry tomatoes=Kirschtomaten;'+
+'canned tomatoes=Dosentomaten;diced tomatoes=gehackte Tomaten;tomato paste=Tomatenmark;potato=Kartoffel;potatoes=Kartoffeln;sweet potato=Süßkartoffel;sweet potatoes=Süßkartoffeln;'+
+'carrot=Karotte;carrots=Karotten;celery=Sellerie;cucumber=Gurke;cucumbers=Gurken;bell pepper=Paprika;bell peppers=Paprika;red bell pepper=rote Paprika;chili=Chili;chilli=Chili;'+
+'zucchini=Zucchini;courgette=Zucchini;eggplant=Aubergine;aubergine=Aubergine;mushroom=Pilz;mushrooms=Champignons;spinach=Spinat;baby spinach=Babyspinat;lettuce=Salat;'+
+'cabbage=Kohl;broccoli=Brokkoli;cauliflower=Blumenkohl;leek=Lauch;leeks=Lauch;spring onions=Frühlingszwiebeln;green onions=Frühlingszwiebeln;scallions=Frühlingszwiebeln;'+
+'shallot=Schalotte;shallots=Schalotten;ginger=Ingwer;lemon=Zitrone;lemons=Zitronen;lime=Limette;limes=Limetten;apple=Apfel;apples=Äpfel;banana=Banane;bananas=Bananen;'+
+'orange=Orange;oranges=Orangen;berries=Beeren;strawberries=Erdbeeren;blueberries=Heidelbeeren;raspberries=Himbeeren;avocado=Avocado;avocados=Avocados;corn=Mais;'+
+'peas=Erbsen;beans=Bohnen;green beans=grüne Bohnen;kidney beans=Kidneybohnen;black beans=schwarze Bohnen;chickpeas=Kichererbsen;lentils=Linsen;parsley=Petersilie;'+
+'basil=Basilikum;cilantro=Koriander;coriander=Koriander;thyme=Thymian;rosemary=Rosmarin;oregano=Oregano;mint=Minze;dill=Dill;chives=Schnittlauch;bay leaf=Lorbeerblatt;'+
+'bay leaves=Lorbeerblätter;flour=Mehl;all-purpose flour=Weizenmehl;all purpose flour=Weizenmehl;sugar=Zucker;brown sugar=brauner Zucker;powdered sugar=Puderzucker;'+
+'icing sugar=Puderzucker;salt=Salz;pepper=Pfeffer;black pepper=schwarzer Pfeffer;salt and pepper=Salz und Pfeffer;baking powder=Backpulver;baking soda=Natron;yeast=Hefe;'+
+'vanilla extract=Vanilleextrakt;vanilla=Vanille;cinnamon=Zimt;cumin=Kreuzkümmel;paprika=Paprikapulver;nutmeg=Muskatnuss;honey=Honig;maple syrup=Ahornsirup;oil=Öl;'+
+'olive oil=Olivenöl;extra virgin olive oil=Olivenöl;vegetable oil=Pflanzenöl;sunflower oil=Sonnenblumenöl;vinegar=Essig;balsamic vinegar=Balsamico;soy sauce=Sojasoße;'+
+'mustard=Senf;mayonnaise=Mayonnaise;stock=Brühe;broth=Brühe;chicken stock=Hühnerbrühe;chicken broth=Hühnerbrühe;vegetable stock=Gemüsebrühe;vegetable broth=Gemüsebrühe;'+
+'rice=Reis;pasta=Nudeln;noodles=Nudeln;bread=Brot;breadcrumbs=Paniermehl;oats=Haferflocken;rolled oats=Haferflocken;nuts=Nüsse;almonds=Mandeln;walnuts=Walnüsse;'+
+'peanuts=Erdnüsse;peanut butter=Erdnussbutter;chocolate=Schokolade;dark chocolate=Zartbitterschokolade;chocolate chips=Schokotropfen;cocoa powder=Kakaopulver;milk=Milch;'+
+'whole milk=Vollmilch;unsalted butter=ungesalzene Butter;cream=Sahne;heavy cream=Sahne;whipping cream=Schlagsahne;sour cream=Schmand;cream cheese=Frischkäse;cheese=Käse;'+
+'grated cheese=geriebener Käse;yogurt=Joghurt;yoghurt=Joghurt;greek yogurt=griechischer Joghurt;egg=Ei;eggs=Eier;egg yolk=Eigelb;egg yolks=Eigelb;egg whites=Eiweiß;'+
+'chicken=Hähnchen;chicken breast=Hähnchenbrust;chicken breasts=Hähnchenbrust;chicken thighs=Hähnchenschenkel;beef=Rindfleisch;ground beef=Rinderhack;minced beef=Rinderhack;'+
+'ground meat=Hackfleisch;minced meat=Hackfleisch;pork=Schweinefleisch;bacon=Speck;ham=Schinken;sausage=Wurst;sausages=Würstchen;salmon=Lachs;salmon fillets=Lachsfilets;'+
+'salmon fillet=Lachsfilet;tuna=Thunfisch;shrimp=Garnelen;prawns=Garnelen;fish=Fisch;water=Wasser;wine=Wein;white wine=Weißwein;red wine=Rotwein;beer=Bier;coffee=Kaffee;'+
+'tea=Tee;juice=Saft;orange juice=Orangensaft;lemon juice=Zitronensaft;lime juice=Limettensaft;coconut milk=Kokosmilch;ice cream=Eis;frozen peas=TK-Erbsen;'+
+'parmesan cheese=Parmesan;cheddar cheese=Cheddar;feta cheese=Feta;goat cheese=Ziegenkäse;tortillas=Tortillas;bread rolls=Brötchen;toilet paper=Klopapier;'+
+'red=rote;green=grüne;yellow=gelbe;white=weiße;fresh=frische;dried=getrocknete;frozen=TK;whole=ganze;ground=gemahlener;large=große;small=kleine;medium=mittelgroße;'+
+'boneless=;skinless=;chopped=;diced=;minced=;sliced=;grated=;shredded=;peeled=;crushed=;finely=;roughly=;thinly=;freshly=;of=;a=;an=;the=;to=;taste=;optional=').split(';').forEach(function(x){var p=x.split('=');EN[p[0]]=p[1]});
+var ENONLY=/\b(?:cups?|tbsp|tsp|tablespoons?|teaspoons?|oz|ounces?|lbs?|pounds?|cloves?|ingredients|onions?|garlic|flour|sugar|chopped|minced|diced|sliced|large|eggs|chicken|beef|cheese|cream|lemon|juice|broth|stock|fresh|of|and|or|with)\b/gi;
+function isEnglish(t){var en=(String(t).match(ENONLY)||[]).length,de=(String(t).match(/\b(?:und|oder|mit|gehackt|frisch|zutaten|esslöffel|teelöffel|prise|zehen?|gramm|stück|packung|dose|bund|zwiebeln?|knoblauch|mehl|zucker|eier|sahne|käse|brühe)\b/gi)||[]).length;return en>=2&&en>de}
+function fracVal(s){s=String(s).replace(/^ca\.\s*/,'').replace(',','.').replace('½','.5').replace('¼','.25').replace('¾','.75').trim();
+  var m=s.match(/^(\d+)\s+(\d+)\/(\d+)$/);if(m)return +m[1]+m[2]/m[3];m=s.match(/^(\d+)\/(\d+)$/);if(m)return m[1]/m[2];m=s.match(/^(\d*)\.(\d+)$/);if(m)return parseFloat((m[1]||'0')+'.'+m[2]);return parseFloat(s)}
+var ENU=[[/^(cups?)$/i,'Tasse','Tassen'],[/^(tbsp|tbs|tablespoons?)$/i,'EL','EL'],[/^(tsp|teaspoons?)$/i,'TL','TL'],[/^(cloves?)$/i,'Zehe','Zehen'],[/^(cans?)$/i,'Dose','Dosen'],
+  [/^(pinch(es)?)$/i,'Prise','Prisen'],[/^(bunch(es)?)$/i,'Bund','Bund'],[/^(slices?)$/i,'Scheibe','Scheiben'],[/^(packages?|packs?)$/i,'Packung','Packungen'],[/^(sticks?|stalks?)$/i,'Stange','Stangen'],
+  [/^(heads?)$/i,'Kopf','Köpfe'],[/^(sprigs?)$/i,'Zweig','Zweige'],[/^(handfuls?)$/i,'Handvoll','Handvoll'],[/^large$/i,'große','große'],[/^small$/i,'kleine','kleine'],[/^medium$/i,'mittelgroße','mittelgroße']];
+function trQty(q){
+  var m=String(q).match(/^((?:ca\.\s*)?(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:[.,]\d+)?|[½¼¾]|\d+\s*[½¼¾]))\s*(.*)$/);if(!m)return q;
+  var n=m[1],rest=m[2].trim(),v=fracVal(n);
+  if(/^(oz|ounces?)$/i.test(rest)&&v)return 'ca. '+Math.max(5,Math.round(v*28.35/5)*5)+' g';
+  if(/^(lbs?|pounds?)$/i.test(rest)&&v)return 'ca. '+Math.max(10,Math.round(v*453.6/10)*10)+' g';
+  if(!rest)return n;
+  var out=rest.split(' ').map(function(w){for(var k=0;k<ENU.length;k++)if(ENU[k][0].test(w))return v>1?ENU[k][2]:ENU[k][1];return w}).join(' ');
+  return n+' '+out;
+}
+function trName(n){
+  var w=n.toLowerCase().replace(/[,.]+$/,'').split(/\s+/),out=[],hit=false,i=0;
+  while(i<w.length){var done=false;
+    for(var j=Math.min(w.length,i+4);j>i;j--){var ph=w.slice(i,j).join(' ');if(EN.hasOwnProperty(ph)){if(EN[ph])out.push(EN[ph]);hit=true;i=j;done=true;break}}
+    if(!done){out.push(w[i]);i++}}
+  if(!hit)return n;
+  var r=out.join(' ').replace(/\s+/g,' ').trim();if(!r)return n;
+  return r.charAt(0).toUpperCase()+r.slice(1);
+}
+function trEN(p){return {name:trName(p.name),qty:p.qty?trQty(p.qty):''}}
 function addText(text,opt){
   var list=parseList(text),ids=[],seen={},skipped='';
   if(opt&&list.length===1){if(opt.qty)list[0].qty=opt.qty;if(opt.cat){list[0].cat=opt.cat;list[0].explicit=true}}
@@ -775,7 +844,7 @@ function readPhoto(file){
   if(busy)return;busy=true;ocrInfo('Texterkennung wird geladen … (beim ersten Mal etwas länger)');
   var worker;
   (window.Tesseract?Promise.resolve():script(OCR))
-  .then(function(){return Tesseract.createWorker('deu',1,{logger:function(m){if(m.status==='recognizing text')ocrInfo('Lese Text … '+Math.round(m.progress*100)+' %')}})})
+  .then(function(){return Tesseract.createWorker('deu+eng',1,{logger:function(m){if(m.status==='recognizing text')ocrInfo('Lese Text … '+Math.round(m.progress*100)+' %')}})})
   .then(function(w){worker=w;return prep(file)})
   .then(function(c){return worker.recognize(c)})
   .then(function(r){
@@ -786,6 +855,41 @@ function readPhoto(file){
   .catch(function(){ocrInfo('Texterkennung nicht möglich. Beim ersten Mal ist Internet nötig.')})
   .then(function(){busy=false;if(worker)worker.terminate()});
 }
+function openCrop(blob){
+  var d=$('dlg'),url=URL.createObjectURL(blob),img=new Image();
+  img.onerror=function(){URL.revokeObjectURL(url);readPhoto(blob)};
+  img.onload=function(){
+    var maxW=Math.min(innerWidth-48,520),maxH=innerHeight*0.58,k=Math.min(maxW/img.width,maxH/img.height,1);
+    var cv=el('canvas',{'aria-label':'Foto – Rahmen um den relevanten Teil ziehen',style:'touch-action:none;display:block;margin:0 auto;max-width:100%;border-radius:8px;cursor:crosshair'});
+    cv.width=Math.max(1,Math.round(img.width*k));cv.height=Math.max(1,Math.round(img.height*k));
+    var g=cv.getContext('2d'),sel=null,st=null;
+    function ok(){return sel&&sel.w>20&&sel.h>20}
+    function draw(){g.drawImage(img,0,0,cv.width,cv.height);
+      if(ok()){g.fillStyle='rgba(0,0,0,.55)';g.beginPath();g.rect(0,0,cv.width,cv.height);g.rect(sel.x,sel.y,sel.w,sel.h);g.fill('evenodd');g.strokeStyle='#fff';g.lineWidth=2;g.strokeRect(sel.x+1,sel.y+1,sel.w-2,sel.h-2)}
+      readSel.disabled=!ok()}
+    function pt(e){var r=cv.getBoundingClientRect();return {x:Math.max(0,Math.min(cv.width,(e.clientX-r.left)*cv.width/r.width)),y:Math.max(0,Math.min(cv.height,(e.clientY-r.top)*cv.height/r.height))}}
+    cv.addEventListener('pointerdown',function(e){e.preventDefault();st=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}sel={x:st.x,y:st.y,w:0,h:0};draw()});
+    cv.addEventListener('pointermove',function(e){if(!st)return;var p=pt(e);sel={x:Math.min(st.x,p.x),y:Math.min(st.y,p.y),w:Math.abs(p.x-st.x),h:Math.abs(p.y-st.y)};draw()});
+    cv.addEventListener('pointerup',function(){st=null;draw()});
+    function go(useSel){
+      d.close();URL.revokeObjectURL(url);
+      if(!useSel)return readPhoto(blob);
+      var c=document.createElement('canvas'),sx=sel.x/k,sy=sel.y/k;c.width=Math.round(sel.w/k);c.height=Math.round(sel.h/k);
+      c.getContext('2d').drawImage(img,sx,sy,c.width,c.height,0,0,c.width,c.height);
+      c.toBlob(function(b){readPhoto(b||blob)},'image/jpeg',0.95);
+    }
+    var readSel=el('button',{type:'button','class':'btn p',text:'Markierten Teil lesen',disabled:'',onclick:function(){go(true)}});
+    d.replaceChildren(el('form',{onsubmit:function(e){e.preventDefault()}},[
+      el('h2',{text:'Relevanten Teil markieren'}),
+      el('p',{'class':'hint',text:'Mit dem Finger einen Rahmen um die Zutaten ziehen. Steht „Zutaten“ oder „Ingredients“ im Text, nimmt die App automatisch nur diesen Teil.'}),
+      cv,
+      el('div',{'class':'row',style:'gap:8px 14px'},[readSel,
+        el('button',{type:'button','class':'btn',text:'Ganzes Bild',onclick:function(){go(false)}}),
+        el('button',{type:'button','class':'lnk',text:'Abbrechen',onclick:function(){d.close();URL.revokeObjectURL(url)}})])]));
+    d.showModal();draw();
+  };
+  img.src=url;
+}
 function openCamera(){
   var d=$('dlg'),stream=null,closed=false;
   var video=el('video',{autoplay:'',playsinline:'',muted:'',style:'width:100%;max-height:60vh;border-radius:10px;background:#000'});video.muted=true;
@@ -793,7 +897,7 @@ function openCamera(){
   var shot=el('button',{type:'button','class':'btn p wide',text:'Foto aufnehmen',disabled:'',onclick:function(){
     if(!video.videoWidth)return;
     var c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;c.getContext('2d').drawImage(video,0,0);
-    c.toBlob(function(b){d.close();if(b)readPhoto(b)},'image/jpeg',0.92)}});
+    c.toBlob(function(b){d.close();if(b)openCrop(b)},'image/jpeg',0.92)}});
   d.replaceChildren(el('form',{onsubmit:function(e){e.preventDefault()}},[video,info,shot,
     el('div',{'class':'row',style:'justify-content:space-between'},[
       el('button',{type:'button','class':'btn',text:'Bild aus Galerie',onclick:function(){d.close();$('camFile').click()}}),
@@ -853,6 +957,7 @@ function versionWarn(){
 /* ---------- Erkanntes prüfen: einzeln, alle oder abbrechen ---------- */
 function review(text,title){
   var box=$('review'),items=parseList(text),left=items.length;
+  if(items.some(function(p){return p.tr}))title+=' · aus dem Englischen übersetzt';
   if(!items.length){box.hidden=true;return}
   function done(){box.hidden=true;box.replaceChildren()}
   var chips=items.map(function(p){
@@ -1019,7 +1124,7 @@ $('addForm').addEventListener('submit',function(e){e.preventDefault();var t=$('a
 $('addName').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('addForm').requestSubmit()}});
 $('addName').addEventListener('input',function(){grow();suggest();if(!this.value.trim())ocrInfo('')});
 $('moreBtn').addEventListener('click',function(){moreOpen($('addMore').hidden)});
-$('camFile').addEventListener('change',function(){var f=this.files[0];this.value='';if(f)readPhoto(f)});
+$('camFile').addEventListener('change',function(){var f=this.files[0];this.value='';if(f)openCrop(f)});
 [].forEach.call($('nav').children,function(b){b.addEventListener('click',function(){show(b.dataset.v)})});
 
 function invite(){

@@ -187,9 +187,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='1.31',VERSION='Version '+VNUM+' (09.12.2026)';
+var VNUM='1.32',VERSION='Version '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['1.32','12.12.2026',['Deutlich mehr Artikel werden automatisch einer Gruppe zugeordnet (z. B. Gorgonzola, Spätzle, Maronen, Pinienkerne, Leberkäse …)','Artikel unter „Sonstiges“ werden einmal automatisch nachsortiert']],
   ['1.31','10.12.2026',['Liste löschen: nur noch eine Bestätigung, kein Rückgängig mehr']],
   ['1.3','10.12.2026',['Einzahl/Mehrzahl: Artikel erscheinen in der üblichen Form (Tomaten, Eier, aber Zitrone, Gurke)',
     'Mit Stückzahl passt sich die Form an: „1 Zitrone“, „3 Zitronen“, „1 Tomate“, „4 Tomaten“',
@@ -251,7 +252,8 @@ var WORDS=('apfel,äpfel 🍎 obst;banane 🍌 obst;birne 🍐 obst;orange,manda
 'wasser 💧 getr;saft,limo,schorle,cola 🧃 getr;bier,radler 🍺 getr;wein,sekt 🍷 getr;kaffee,espresso ☕ getr;tee 🍵 getr;'+
 'shampoo,duschgel,seife,deo,creme,zahnpasta,zahnbürste,rasierklinge,rasierer,tampon,binde,sonnencreme,zahnseide,wattepads,windel,pflaster 🧴 drog;'+
 'klopapier,toilettenpapier,küchenrolle,taschentücher,taschentuch 🧻 haus;spülmittel,waschmittel,reiniger,schwamm,müllbeutel,alufolie,backpapier,batterie,kerze,spüli,tabs,spülmaschinentabs,glühbirne,gefrierbeutel 🧽 haus;'+
-'eis,speiseeis,pommes,tiefkühl,pizza 🧊 tk').split(';').map(function(g){var p=g.split(' ');return {w:p[0].split(','),e:p[1],c:p[2]}});
+'eis,speiseeis,pommes,tiefkühl,pizza 🧊 tk'+
+';maronen,esskastanie,rhabarber,artischocke,mangold,chicorée,chicoree,endivie,radicchio,romanasalat,kopfsalat,pastinake,petersilienwurzel,schwarzwurzel,steckrübe,topinambur,okra,edamame,sprossen,kresse,schnittlauch,dill,minze,koriander,thymian,rosmarin,salbei,estragon,zitronengras,papaya,maracuja,physalis,litschi,kaki,quitte,stachelbeere,johannisbeere,brombeere,cranberry,grapefruit,pomelo,kumquat,limette,süßkartoffel,frühlingszwiebel,schalotte,lauchzwiebel,rosenkohl,grünkohl,wirsing,rotkohl,weißkohl,blumenkohl,kohlrabi,chinakohl,zuckerschoten,champignons,pfifferlinge,steinpilze,austernpilze,shiitake,suppengrün 🥬 obst;gorgonzola,camembert,brie,gouda,emmentaler,bergkäse,ricotta,mascarpone,burrata,halloumi,pecorino,grana,manchego,raclettekäse,ziegenkäse,schafskäse,hüttenkäse,skyr,kochsahne,schlagsahne,sauerrahm,crème,spätzle,schupfnudeln,maultaschen,ravioli,blätterteig,pizzateig,flammkuchenteig,strudelteig,hefeteig,tempeh,seitan,margarine,ayran,pudding,grießpudding,obatzda,kräuterbutter,tzatziki,guacamole 🧀 kuehl;leberkäse,weißwurst,wiener,bratwurst,chorizo,prosciutto,parmaschinken,kassler,gulasch,rouladen,braten,filet,entrecote,schnitzel,kotelett,hähnchenschenkel,hähnchenflügel,putenbrust,ente,gans,lamm,kalbfleisch,rehfleisch,forelle,dorade,kabeljau,seelachs,zander,sardinen,sardellen,matjes,hering,krabben,scampi,tintenfisch,calamari,muscheln,aufschnitt,leberwurst,mett,frikadellen,fleischpflanzerl,lachsfilet 🥩 fleisch;penne,fusilli,farfalle,tagliatelle,lasagne,lasagneplatten,makkaroni,bandnudeln,reisnudeln,glasnudeln,bulgur,polenta,grieß,hirse,buchweizen,dinkel,semmelbrösel,paniermehl,stärke,speisestärke,gelatine,trockenhefe,vanillezucker,puderzucker,rohrzucker,sirup,agavendicksaft,ahornsirup,backkakao,kuvertüre,mandeln,haselnüsse,walnüsse,cashews,cashewkerne,pistazien,pinienkerne,sonnenblumenkerne,kürbiskerne,sesam,leinsamen,chiasamen,rosinen,kokosraspeln,currypaste,curry,kurkuma,zimt,muskat,paprikapulver,chiliflocken,fond,fischsoße,worcestersoße,tabasco,sriracha,remoulade,balsamico,rapsöl,sonnenblumenöl,kokosöl,sesamöl,dosentomaten,gewürzgurken,essiggurken,sauerkraut,rotkraut,knödel,semmelknödel,kartoffelknödel,kartoffelpüree,couscous,wraps,tortillas,nachos,salsa,brühwürfel,gemüsebrühe,kichererbsen,kidneybohnen 🥫 vorrat;knäckebrot,zwieback,reiswaffeln,salzstangen,popcorn,erdnüsse,cornflakes,granola,kakao,kakaopulver,nutella,erdnussbutter,konfitüre,pralinen,lebkuchen,plätzchen,stollen,kakaonibs 🍫 suess;mineralwasser,sprudel,apfelschorle,limonade,eistee,fanta,sprite,spezi,energydrink,mate,kaffeebohnen,prosecco,champagner,weißwein,rotwein,rosé,weißbier,helles,gin,rum,vodka,wodka,whisky,aperol,campari,likör,tonic,smoothie 🧃 getr;rasierschaum,bodylotion,handcreme,gesichtscreme,mundspülung,wattestäbchen,abschminktücher,haargel,haarspray,spülung,conditioner,flüssigseife,desinfektionsmittel,tampons,binden,slipeinlagen,windeln,feuchttücher,nagellackentferner 🧴 drog;frischhaltefolie,spültabs,klarspüler,regeneriersalz,weichspüler,entkalker,glasreiniger,allzweckreiniger,wc-reiniger,schwämme,putzlappen,mikrofasertuch,teelichter,streichhölzer,feuerzeug,zahnstocher,servietten,staubsaugerbeutel 🧽 haus;fischstäbchen,kroketten,rahmspinat,tiefkühlgemüse,eiswürfel,tiefkühlpizza 🧊 tk;baguette,ciabatta,focaccia,bagel,laugengebäck,kipferl,zimtschnecke,krapfen,muffin,torte,brot 🍞 brot').split(';').map(function(g){var p=g.split(' ');return {w:p[0].split(','),e:p[1],c:p[2]}});
 
 function guess(name){
   var best=null,score=0;
@@ -502,6 +504,13 @@ function learnForm(name){
   var f=norm(w)===norm(e.s)?'s':norm(w)===norm(e.p)?'p':null;if(!f)return;
   if(((data.meta.forms||{})[hkey(canon(e.s))]||e.pref)!==f)store.meta('forms',hkey(canon(e.s)),f);
 }
+var resorted={};
+function resort(){
+  Object.keys(data.items).forEach(function(id){
+    var i=data.items[id];if(resorted[id]||i.cat!=='sonst')return;resorted[id]=1;
+    var c=catFor(i.name);if(c!=='sonst')store.update('items',id,{cat:c});
+  });
+}
 function catFor(name){var m=data.meta.cats||{},k=hkey(canon(name));return CATS[m[k]]?m[k]:guess(name).c}
 function learnCat(name,cat){if(!CATS[cat])return;var m=data.meta.cats||{},k=hkey(canon(name));if(m[k]===cat)return;if(!m[k]&&guess(name).c===cat)return;store.meta('cats',k,cat)}
 function canon(n){
@@ -593,7 +602,7 @@ function render(){
   if(cur!==MAIN)mg.push(el('button',{type:'button','class':'lnk','aria-label':'Liste „'+L[cur].name+'“ löschen',text:'Liste löschen',onclick:function(){listDialog(cur,true)}}));
   box.appendChild(el('div',{'class':'mgmt'},mg));
   var ub=undoBanner();if(ub)box.insertBefore(ub,box.firstChild);
-  migrateFavs();
+  migrateFavs();resort();
   suggest();
   renderFavs();
   var vw=versionWarn();if(vw.newer.length&&!newV){newV='neuer';checkUpdate(false)}

@@ -141,7 +141,7 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <path d="M190 326L236 372L326 286" fill="none" stroke="#2f6b45" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
 </symbol></svg>
 
-<div class="card" id="upd" role="status" hidden style="flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--acc)"></div>
+<div class="card" id="upd" role="status" hidden style="flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--acc);position:fixed;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));max-width:596px;margin:0 auto;z-index:15;box-shadow:0 6px 20px rgba(0,0,0,.25)"></div>
 <section id="vSetup" hidden></section>
 
 <section id="vList" hidden>
@@ -187,9 +187,10 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='1.33',VERSION='Version '+VNUM+' (09.12.2026)';
+var VNUM='1.34',VERSION='Version '+VNUM+' (09.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
+  ['1.34','12.12.2026',['Abhaken reagiert sofort (mit kurzem Vibrieren); abgehakte Artikel bleiben 1,5 Sekunden an ihrem Platz, damit nichts unter dem Finger verrutscht','Die Liste baut sich nicht um, solange jemand tippt – Änderungen vom anderen Handy kommen kurz danach','Schneller Start: der letzte Stand erscheint sofort, der Abgleich läuft im Hintergrund','Wischen und langes Drücken sind weniger empfindlich','Update-Hinweis erscheint unten und verschiebt die Liste nicht mehr']],
   ['1.33','12.12.2026',['Gruppen-Zuordnung mit rund 580 typischen Artikeln geprüft und verbessert, besonders Obst & Gemüse und Käse (Sorten wie Elstar, Edamer, Cambozola …)','Zusammengesetzte Wörter: Apfelmus, Tomatensoße → Vorrat, Vanilleeis → Tiefkühl, Kartoffelsalat → Kühlregal, grüne Bohnen → Gemüse, frische Nudeln → Kühlregal']],
   ['1.32','12.12.2026',['Deutlich mehr Artikel werden automatisch einer Gruppe zugeordnet (z. B. Gorgonzola, Spätzle, Maronen, Pinienkerne, Leberkäse …)','Artikel unter „Sonstiges“ werden einmal automatisch nachsortiert']],
   ['1.31','10.12.2026',['Liste löschen: nur noch eine Bestätigung, kein Rückgängig mehr']],
@@ -314,8 +315,11 @@ function fireStore(c){
   var ref=null,queue=[];
   function fail(e){if(e&&e.code==='not-found'){toast('Der Artikel wurde inzwischen gelöscht.');return}status(e&&e.code==='permission-denied'?'Kein Zugriff: Firestore-Regeln prüfen':'Fehler: '+((e&&e.code)||'Verbindung'),'err')}
   function run(f){if(ref)f().catch(fail);else queue.push(f)}
+  var ck='cache.'+c.room,savT=null;
+  window.__cacheSave=function(){clearTimeout(savT);savT=setTimeout(function(){ls(ck,{items:data.items,favs:data.favs,meta:data.meta})},800)};
   return {start:function(){
-      status('Verbinde …');
+      var cached=ls(ck);if(cached&&cached.items){data.items=cached.items;data.favs=cached.favs||{};data.meta=cached.meta||{};status('Lädt …','warn');setTimeout(render,0)}
+      else status('Verbinde …');
       (window.firebase?Promise.resolve():script(SDK+'firebase-app-compat.js').then(function(){return script(SDK+'firebase-firestore-compat.js')}))
       .then(function(){
         var app=firebase.apps.length?firebase.app():firebase.initializeApp(c.config);
@@ -473,6 +477,7 @@ function addItem(name,extra){
 }
 function removeItem(id){var old=data.items[id];store.remove('items',id);toast('„'+old.name+'“ gelöscht',function(){store.set('items',id,old)})}
 function toggleFav(i){
+  document.querySelectorAll('.star[aria-label="Immer wieder: '+String(i.name).replace(/"/g,'')+'"]').forEach(function(b){var on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));b.textContent=on?'★':'☆'});
   var f=favByName(i.name);
   if(f){store.remove('favs',f);toast('Nicht mehr bei „Immer wieder“')}
   else{store.set('favs',rid(12),{name:i.name,qty:i.qty||'',cat:CATS[i.cat]?i.cat:catFor(i.name),owner:me});toast('★ Bei „Immer wieder“ gemerkt')}
@@ -559,8 +564,16 @@ function listOf(i){return i.list||MAIN}
 function curItems(){if(!lists()[cur])cur=MAIN;return Object.keys(data.items).filter(function(id){return listOf(data.items[id])===cur})}
 function isOpen(n){return curItems().some(function(id){var i=data.items[id];return !i.done&&same(i.name,n)})}
 function toggleDone(i){
-  var now=Date.now();store.update('items',i.id,{done:!i.done,doneBy:me,doneAt:now});
-  if(!i.done)record(i);else if(i.doneAt&&now-i.doneAt<10*60000)unrecord(i);
+  var now=Date.now(),cur0=data.items[i.id]||i,nd=!cur0.done;
+  data.items[i.id]=Object.assign({},cur0,{done:nd,doneBy:me,doneAt:now});   /* sofort lokal */
+  var row=document.querySelector('#items .item[data-id="'+i.id+'"]');
+  if(row){row.classList.toggle('done',nd);var ck=row.querySelector('.check span');if(ck)ck.textContent=nd?'✓':'';
+    var cb=row.querySelector('.check');if(cb)cb.setAttribute('aria-label',(nd?'Zurück auf die Liste: ':'Erledigt: ')+i.name)}
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
+  hold(1500);                                                             /* Liste erst nach kurzer Pause umsortieren */
+  var id=i.id;i=Object.assign({id:id},cur0);keepHold=true;
+  try{store.update('items',id,{done:nd,doneBy:me,doneAt:now});
+  if(!i.done)record(i);else if(i.doneAt&&now-i.doneAt<10*60000)unrecord(i)}finally{keepHold=false}
 }
 function ago(t){var d=Math.floor((Date.now()-t)/DAY);return d<1?'heute':d<2?'gestern':'vor '+d+' Tagen'}
 /* Gemeinsame Favoriten: nur selbst gesternte Artikel. owner zeigt nur, wer gesternt hat. */
@@ -577,8 +590,16 @@ function migrateFavs(){
 }
 
 /* ---------- Darstellung ---------- */
+var holdUntil=0,touching=false,rt=null,keepHold=false;
+function hold(ms){holdUntil=Math.max(holdUntil,Date.now()+ms)}
+document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#items'))touching=true},true);
+['pointerup','pointercancel'].forEach(function(t){document.addEventListener(t,function(){if(touching){touching=false;hold(300)}},true)});
 function render(){
   if(!store)return;
+  var wait=holdUntil-Date.now();
+  if(touching||wait>0){clearTimeout(rt);rt=setTimeout(render,Math.max(60,wait));return}
+  clearTimeout(rt);
+  if(window.__cacheSave)window.__cacheSave();
   renderLists();
   var all=curItems().map(function(id){return Object.assign({id:id},data.items[id])});
   var open=all.filter(function(i){return !i.done}),done=all.filter(function(i){return i.done});
@@ -738,7 +759,7 @@ function rowEl(i){
   var meta=i.note||'';
   var other=i.by!==((data.meta.settings&&data.meta.settings.first)||me);
   var isNew=!i.done&&i.by&&i.by!==me&&(i.at||0)>seenAt;
-  return el('div',{'class':'item'+(i.done?' done':'')+(isNew?' isnew':'')},[
+  return el('div',{'class':'item'+(i.done?' done':'')+(isNew?' isnew':''),'data-id':i.id},[
     el('button',{type:'button','class':'check','aria-label':(i.done?'Zurück auf die Liste: ':'Erledigt: ')+i.name,onclick:function(e){e.stopPropagation();toggleDone(i)}},[el('span',{text:i.done?'✓':''})]),
     el('div',{'class':'body'},[
       el('span',{'class':'nm',text:i.name}),i.qty?el('span',{'class':'qt'+(i.qty.length>10?' long':''),text:i.qty}):null,isNew?el('span',{'class':'new',text:'NEU'}):null,
@@ -757,13 +778,14 @@ function swipe(wrap,front,i){
   front.addEventListener('pointerdown',function(e){
     if(e.pointerType==='mouse'&&e.button!==0)return;
     x0=e.clientX;y0=e.clientY;base=x;mode=null;pid=e.pointerId;suppress=false;clearTimeout(lp);
-    lp=setTimeout(function(){if(mode===null&&x0!==null){suppress=true;x0=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}api.close();editItem(i.id)}},550);
+    lp=setTimeout(function(){if(mode===null&&x0!==null){suppress=true;x0=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}api.close();editItem(i.id)}},650);
   });
   front.addEventListener('pointermove',function(e){
     if(x0===null)return;var ddx=e.clientX-x0,ddy=e.clientY-y0;
     if(mode===null){
-      if(Math.abs(ddx)>10&&Math.abs(ddx)>Math.abs(ddy)*1.3){mode='x';clearTimeout(lp);try{front.setPointerCapture(pid)}catch(_){}}
-      else if(Math.abs(ddy)>10){clearTimeout(lp);x0=null;return}
+      if(Math.abs(ddx)>18&&Math.abs(ddx)>Math.abs(ddy)*1.5){mode='x';clearTimeout(lp);try{front.setPointerCapture(pid)}catch(_){}}
+      else if(Math.abs(ddy)>12){clearTimeout(lp);x0=null;return}
+      else if(Math.abs(ddx)>10||Math.abs(ddy)>10)clearTimeout(lp);
     }
     if(mode==='x'){var v=base+ddx;if(v>0)v=0;if(v<-W)v=-W-(-W-v)*0.3;set(v,false)}
   });
@@ -1172,6 +1194,8 @@ function boot(created){
   if(!me||!conn)return setup();
   if(!store){
     store=conn.config?fireStore(conn):localStore();
+    /* Eigene Aktionen (außer Abhaken) sofort anzeigen */
+    ['set','update','remove','hist','meta'].forEach(function(m){var f=store[m];if(f)store[m]=function(){if(!keepHold)holdUntil=0;return f.apply(store,arguments)}});
     var fresh=created||(conn.local&&!ls('data'));
     store.start();
     setTimeout(reportVersion,1500);

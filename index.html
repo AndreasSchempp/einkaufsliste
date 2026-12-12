@@ -187,10 +187,11 @@ p{margin:0}.hint{font-size:.88rem;color:var(--muted)}
 <script>
 (function(){
 'use strict';
-var VNUM='1.34',VERSION='Version '+VNUM+' (09.12.2026)';
+var VNUM='1.35',VERSION='Version '+VNUM+' (12.12.2026)';
 /* Release Notes: neueste zuerst. Bei jeder Version oben ergänzen. */
 var NOTES=[
-  ['1.34','12.12.2026',['Abhaken reagiert sofort (mit kurzem Vibrieren); abgehakte Artikel bleiben 1,5 Sekunden an ihrem Platz, damit nichts unter dem Finger verrutscht','Die Liste baut sich nicht um, solange jemand tippt – Änderungen vom anderen Handy kommen kurz danach','Schneller Start: der letzte Stand erscheint sofort, der Abgleich läuft im Hintergrund','Wischen und langes Drücken sind weniger empfindlich','Update-Hinweis erscheint unten und verschiebt die Liste nicht mehr']],
+  ['1.35','12.12.2026',['Kein Vibrieren mehr beim Abhaken und langen Drücken']],
+  ['1.34','12.12.2026',['Abhaken reagiert sofort; abgehakte Artikel bleiben 1,5 Sekunden an ihrem Platz, damit nichts unter dem Finger verrutscht','Die Liste baut sich nicht um, solange jemand tippt – Änderungen vom anderen Handy kommen kurz danach','Schneller Start: der letzte Stand erscheint sofort, der Abgleich läuft im Hintergrund','Wischen und langes Drücken sind weniger empfindlich','Update-Hinweis erscheint unten und verschiebt die Liste nicht mehr']],
   ['1.33','12.12.2026',['Gruppen-Zuordnung mit rund 580 typischen Artikeln geprüft und verbessert, besonders Obst & Gemüse und Käse (Sorten wie Elstar, Edamer, Cambozola …)','Zusammengesetzte Wörter: Apfelmus, Tomatensoße → Vorrat, Vanilleeis → Tiefkühl, Kartoffelsalat → Kühlregal, grüne Bohnen → Gemüse, frische Nudeln → Kühlregal']],
   ['1.32','12.12.2026',['Deutlich mehr Artikel werden automatisch einer Gruppe zugeordnet (z. B. Gorgonzola, Spätzle, Maronen, Pinienkerne, Leberkäse …)','Artikel unter „Sonstiges“ werden einmal automatisch nachsortiert']],
   ['1.31','10.12.2026',['Liste löschen: nur noch eine Bestätigung, kein Rückgängig mehr']],
@@ -569,7 +570,6 @@ function toggleDone(i){
   var row=document.querySelector('#items .item[data-id="'+i.id+'"]');
   if(row){row.classList.toggle('done',nd);var ck=row.querySelector('.check span');if(ck)ck.textContent=nd?'✓':'';
     var cb=row.querySelector('.check');if(cb)cb.setAttribute('aria-label',(nd?'Zurück auf die Liste: ':'Erledigt: ')+i.name)}
-  try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
   hold(1500);                                                             /* Liste erst nach kurzer Pause umsortieren */
   var id=i.id;i=Object.assign({id:id},cur0);keepHold=true;
   try{store.update('items',id,{done:nd,doneBy:me,doneAt:now});
@@ -778,7 +778,7 @@ function swipe(wrap,front,i){
   front.addEventListener('pointerdown',function(e){
     if(e.pointerType==='mouse'&&e.button!==0)return;
     x0=e.clientX;y0=e.clientY;base=x;mode=null;pid=e.pointerId;suppress=false;clearTimeout(lp);
-    lp=setTimeout(function(){if(mode===null&&x0!==null){suppress=true;x0=null;try{navigator.vibrate&&navigator.vibrate(15)}catch(_){}api.close();editItem(i.id)}},650);
+    lp=setTimeout(function(){if(mode===null&&x0!==null){suppress=true;x0=null;api.close();editItem(i.id)}},650);
   });
   front.addEventListener('pointermove',function(e){
     if(x0===null)return;var ddx=e.clientX-x0,ddy=e.clientY-y0;

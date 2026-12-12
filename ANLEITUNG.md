@@ -1,4 +1,4 @@
-# Einkaufsliste – Einrichtung (Version 1.34)
+# Einkaufsliste – Einrichtung (Version 1.35)
 
 Dauer ca. 20 Minuten, am besten am Computer.
 
